@@ -22,6 +22,8 @@ import { GENRE_GUIDE } from "@/data/genre-guide"
 import { TELLS } from "@/data/genre-tells"
 import { JamRecipes } from "@/components/genres/jam-recipes"
 import { UrlTabs } from "@/components/url-tabs"
+import { ArtistSheetView } from "@/components/genres/artist-sheet"
+import { artistsFor } from "@/data/artists"
 import { ChordMoves, ListenTo, PartsList, Tells } from "@/components/genres/genre-guide"
 import { FAMILIES, PATTERNS } from "@/data/patterns"
 import { uid, update, useProgress, type LoopState, type TrackPlan } from "@/lib/store"
@@ -406,6 +408,11 @@ export function GenrePage() {
               <Tells tells={TELLS[g.id]} />
             </Block>
           )],
+          ...(artistsFor(g.id).length ? [["artists", "Artists", (
+            <Block key="artists" title="How the artists work" description={<>What artists in {lower} have said about their process, with sources, and an exercise in Live for each habit. <Link className="underline underline-offset-2" to="/artists">All artist sheets</Link></>}>
+              <div className="space-y-10">{artistsFor(g.id).map((a) => <ArtistSheetView key={a.id} a={a} />)}</div>
+            </Block>
+          )] as [string, string, React.ReactNode]] : []),
           ["recipes", "Recipes", (
             <Block key="recipes" title={`Six ways to make ${lower}`} description="A starter, three variations that each take the style somewhere different, a sectioned sketch and a Live handoff. Each one cooks from a Markdown recipe: play it, edit it and cook again, then download the MIDI or a pack for Live.">
               <JamRecipes id={g.id} />

@@ -45,6 +45,7 @@ const TodayPage = lazy(() => import("@/pages/today").then((m) => ({ default: m.T
 const PracticeModePage = lazy(() => import("@/pages/practice-mode").then((m) => ({ default: m.PracticeModePage })))
 const FlashcardsPage = lazy(() => import("@/pages/flashcards").then((m) => ({ default: m.FlashcardsPage })))
 const GenresPage = lazy(() => import("@/pages/genres").then((m) => ({ default: m.GenresPage })))
+const ArtistsPage = lazy(() => import("@/pages/artists").then((m) => ({ default: m.ArtistsPage })))
 const GenrePage = lazy(() => import("@/pages/genres").then((m) => ({ default: m.GenrePage })))
 const NotebookPage = lazy(() => import("@/pages/notebook").then((m) => ({ default: m.NotebookPage })))
 const NotebookTrackPage = lazy(() => import("@/pages/notebook").then((m) => ({ default: m.NotebookTrackPage })))
@@ -154,6 +155,7 @@ const router = createBrowserRouter([
       { path: "/labs/sampler", element: <SamplerLab /> },
       { path: "/genres", element: <GenresPage /> },
       { path: "/genres/:id", element: <GenrePage /> },
+      { path: "/artists", element: <ArtistsPage /> },
       { path: "/instruments", element: <InstrumentsPage /> },
       { path: "/push", element: <PushPage /> },
       { path: "/settings", element: <SettingsPage /> },
