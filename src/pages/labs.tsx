@@ -131,7 +131,7 @@ export function MixingLab() {
   return (
     <div className="space-y-10">
       <PageHeader title="Mixing">Where each part sits in the frequency range, and what sidechain ducking does to the bass.</PageHeader>
-      <Block title="Where each part sits"><FrequencyMap /></Block>
+      <Block title="Instrument ranges" description="Where each part’s notes are written, and where its energy sits in the spectrum."><FrequencyMap /></Block>
       <Block title="Sidechain: the kick ducks the bass"><SidechainLab /></Block>
       <Block title="Train your mixing ears" description="Guess the boosted EQ band, and spot compression and sidechain by ear."><MixEar /></Block>
       <More to="/instruments?tab=effects">the effects guide</More>

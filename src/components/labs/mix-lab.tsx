@@ -8,35 +8,69 @@ import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { FREQ, SCALES } from "@/data/labs"
 import { fmtHz, fmtS } from "@/lib/theory"
+import { cn } from "@/lib/utils"
 
 const fx = (f: number) => (Math.log(f / 20) / Math.log(1000)) * 100
 
+const mtof = (m: number) => 440 * 2 ** ((m - 69) / 12)
+/** Live’s note names: middle C (MIDI 60) is C3. */
+const liveNote = (m: number) => ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"][m % 12] + (Math.floor(m / 12) - 2)
+
+/**
+ * Where each part sits, on one log axis read two ways: frequency (Hz) and the
+ * note whose fundamental is at that frequency, in Live’s names. The light band is
+ * where the part’s energy lives; the dark band is where its notes are written.
+ */
 export function FrequencyMap() {
   const ticks = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]
+  const cs = [24, 36, 48, 60, 72, 84, 96, 108] // C0 to C7 in Live’s names
+  const [open, setOpen] = useState<string | null>(null)
   return (
     <div className="space-y-3">
-      <div role="img" aria-label={`Approximate frequency ranges: ${FREQ.map(([n, r]) => n + " " + r.map(([a, b]) => fmtHz(a) + " to " + fmtHz(b)).join(" and ")).join("; ")}`} className="grid gap-1.5">
-        {FREQ.map(([n, r]) => (
-          <div key={n} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-center gap-3 text-sm">
-            <span className="truncate">{n}</span>
-            <div className="relative h-4 rounded-sm bg-muted">
-              {r.map(([a, b]) => <span key={a} className="absolute inset-y-0 rounded-sm bg-[var(--s6)]" style={{ left: `${fx(a)}%`, width: `${fx(b) - fx(a)}%` }} />)}
-              <span className="absolute inset-y-[-3px] border-l border-dashed border-foreground" style={{ left: `${fx(120)}%` }} />
-            </div>
-          </div>
-        ))}
-        <div className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-3" aria-hidden="true">
-          <span />
+      <div className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]" aria-hidden="true">
+        <span className="text-muted-foreground text-xs">Notes (Live)</span>
+        <div className="relative h-4">
+          {cs.map((m) => <span key={m} className="text-muted-foreground absolute -translate-x-1/2 text-[11px] tabular-nums" style={{ left: `${fx(mtof(m))}%` }}>{liveNote(m)}</span>)}
+        </div>
+      </div>
+      <ul className="grid gap-1.5" aria-label="Where each part sits">
+        {FREQ.map((r) => {
+          const label = `${r.name}: energy ${r.hz.map(([a, b]) => fmtHz(a) + " to " + fmtHz(b)).join(" and ")}${r.notes ? `; notes from ${liveNote(r.notes[0])} to ${liveNote(r.notes[1])}` : ""}`
+          return (
+            <li key={r.name}>
+              <button type="button" onClick={() => setOpen(open === r.name ? null : r.name)} aria-expanded={open === r.name} aria-label={label}
+                className="grid w-full grid-cols-[minmax(0,8rem)_minmax(0,1fr)] items-center gap-3 text-left text-sm sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+                <span className="truncate">{r.name}</span>
+                <span className="relative block h-5 bg-muted">
+                  {r.hz.map(([a, b]) => <span key={a} className="absolute inset-y-0" style={{ left: `${fx(a)}%`, width: `${fx(b) - fx(a)}%`, background: "color-mix(in oklab, var(--s6) 40%, transparent)" }} />)}
+                  {r.notes && <span className="absolute inset-y-1" style={{ left: `${fx(mtof(r.notes[0]))}%`, width: `${fx(mtof(r.notes[1])) - fx(mtof(r.notes[0]))}%`, background: "var(--s6)" }} />}
+                  <span className="absolute inset-y-[-3px] border-l border-dashed border-foreground" style={{ left: `${fx(120)}%` }} />
+                </span>
+              </button>
+              {open === r.name && (
+                <p className="text-muted-foreground mt-1 mb-2 text-sm sm:ml-[calc(10rem+0.75rem)]">
+                  {r.notes && <span className="text-foreground">Notes {liveNote(r.notes[0])}–{liveNote(r.notes[1])} ({fmtHz(mtof(r.notes[0]))}–{fmtHz(mtof(r.notes[1]))}). </span>}{r.tip}
+                </p>
+              )}
+            </li>
+          )
+        })}
+        <li className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]" aria-hidden="true">
+          <span className="text-muted-foreground text-xs">Hz</span>
           <div className="relative h-4">
             {ticks.map((t) => (
-              <span key={t} className="text-muted-foreground absolute -translate-x-1/2 text-[11px] tabular-nums" style={{ left: `${fx(t)}%` }}>
+              <span key={t} className={cn("text-muted-foreground absolute text-[11px] tabular-nums", t === 20000 ? "-translate-x-full" : t === 20 ? "" : "-translate-x-1/2")} style={{ left: `${fx(t)}%` }}>
                 {[50, 200, 500, 2000, 5000].includes(t) ? "" : t >= 1000 ? t / 1000 + "k" : t}
               </span>
             ))}
           </div>
-        </div>
+        </li>
+      </ul>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <span className="flex items-center gap-2"><span className="inline-block h-3 w-5" style={{ background: "var(--s6)" }} aria-hidden />Where the notes are written</span>
+        <span className="flex items-center gap-2"><span className="inline-block h-3 w-5" style={{ background: "color-mix(in oklab, var(--s6) 40%, transparent)" }} aria-hidden />Where the energy is (harmonics, attack, noise)</span>
       </div>
-      <Caption>Approximate ranges in Hz. The dashed line at 120 Hz is a starting point for high-passing anything that isn't kick, sub or bass.</Caption>
+      <Caption>Typical ranges for electronic music, not rules. Click a part for its range and a tip. Notes use Live’s names (middle C is C3). The dashed line at 120 Hz is a starting point for high-passing anything that isn’t kick, sub or bass.</Caption>
     </div>
   )
 }

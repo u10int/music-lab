@@ -56,11 +56,21 @@ export const ST_TXT: Record<LaneState, string> = { on: "Playing", off: "Out", ha
 
 export const ST_SHORT: Partial<Record<LaneState, string>> = { riser: "Riser", impact: "Impact", sweep: "Sweep" };
 
-export const FREQ: [string, [number, number][]][] = [
-  ["Sub and 808", [[30, 80]]], ["Kick", [[45, 120], [2000, 5000]]], ["Bass and reese", [[60, 400]]],
-  ["Snare and clap", [[150, 300], [2000, 8000]]], ["Chords and pads", [[200, 6000]]], ["Leads and plucks", [[400, 8000]]],
-  ["Vocals and chops", [[150, 8000]]], ["Hats and shaker", [[6000, 16000]]]
-];
+/**
+ * Where each part sits: the bands its energy lives in (Hz), and the MIDI notes its
+ * fundamentals are usually written in (null for unpitched drums), with a tip.
+ * Typical ranges for electronic music, not rules.
+ */
+export const FREQ: { name: string; hz: [number, number][]; notes: [number, number] | null; tip: string }[] = [
+  { name: "Sub and 808", hz: [[30, 80]], notes: [24, 43], tip: "Write sub and 808 notes between about C0 and G1. Keep them mono, and let one part own this space." },
+  { name: "Kick", hz: [[45, 120], [2000, 5000]], notes: null, tip: "The body sits low and the click high. If the kick rings, tune it to the key’s root or fifth." },
+  { name: "Bass and reese", hz: [[40, 400]], notes: [28, 52], tip: "Most bass lines sit between about E0 and E2; above that they start to fight the chords." },
+  { name: "Snare and clap", hz: [[150, 300], [2000, 8000]], notes: null, tip: "Body around 200 Hz, crack and noise up top. Layers that clash here sound flammy." },
+  { name: "Chords and pads", hz: [[150, 6000]], notes: [53, 84], tip: "Voice chords between about F2 and C5. Low voicings get muddy over the bass: high-pass pads." },
+  { name: "Leads and plucks", hz: [[250, 8000]], notes: [60, 96], tip: "Leads usually live from C3 up. An octave above the chords keeps them out of the way." },
+  { name: "Vocals and chops", hz: [[90, 8000]], notes: [43, 79], tip: "Sung fundamentals run from about G1 (low male) to G4 (high female); clarity lives around 2–5 kHz." },
+  { name: "Hats and shaker", hz: [[6000, 16000]], notes: null, tip: "Nearly all top end. High-pass them hard; their low end is only noise." },
+]
 
 export const MAN3 = "https://www.ableton.com/en/push/manual/", MAN2 = "https://www.ableton.com/en/live-manual/12/using-push-2/";
 
