@@ -22,9 +22,10 @@ import { ChordStrip, DrumStrip, FillStrip, Progress, Roll, Ruler } from "./parts
 import { nowNote, PART_COLOR, tint, usePlayhead } from "./parts-play"
 import { barHits, chordName, cycle, GRID_NAME, LANE, LANES, mmss, NOTE, noteName, partsTracks, roman, scheduleWindow, windowOf, type Lane } from "./parts-model"
 import { StemsRunner } from "./stems-runner"
+import { TranscribeParts } from "./parts-transcribe"
 
 const PAGE = 8
-type Tab = "overview" | "drums" | "bass" | "chords" | "vocals"
+type Tab = "overview" | "drums" | "bass" | "chords" | "vocals" | "transcribe"
 
 export function PartsPanel({ n, edit }: { n: RefNote; edit: (fn: (d: RefNote) => void) => void }) {
   const a = n.audio!.analysis, parts = n.audio!.parts
@@ -105,7 +106,7 @@ function PartsView({ n, parts, edit, getAudio }: { n: RefNote; parts: Parts; edi
   const lanesOn = LANES.map(([k]) => k).filter((k) => !muted.includes(k))
   const play = (id: string, lanes: Lane[]) => toggle(`${pid}-${id}`, bars * 16 * step + 0.6, (c, bus, t0) => scheduleWindow(c, bus, t0, w, step, new Set(lanes)), (el) => setPos(el < 0 ? -1 : Math.floor((el / step) * 4) / 4))
   const chordNow = pos >= 0 ? w.chords[Math.floor(pos / 16)]?.chord : null
-  const readout = what === "bass" ? nowNote(w.bass, pos) : what === "vocals" ? nowNote(w.vocals, pos) : what === "lead" ? nowNote(w.lead, pos) : chordNow ? chordName(chordNow) : undefined
+  const readout = what?.startsWith("tx") ? undefined : what === "bass" ? nowNote(w.bass, pos) : what === "vocals" ? nowNote(w.vocals, pos) : what === "lead" ? nowNote(w.lead, pos) : chordNow ? chordName(chordNow) : undefined
 
   /* ---------- Drums editing ---------- */
   const setDrums = (fn: (d: DrumPart) => void) => edit((d) => { const s = d.audio?.parts?.sections[si]; if (s?.drums) fn(s.drums) })
@@ -192,7 +193,7 @@ function PartsView({ n, parts, edit, getAudio }: { n: RefNote; parts: Parts; edi
         <Progress step={pos} bars={bars} note={readout} />
       </div>
 
-      <TabSwitch label="Part" value={tab} onChange={setTab} options={[["overview", "Overview"], ["drums", "Drums"], ["bass", "Bass"], ["chords", "Chords"], ["vocals", "Vocals & melody"]]} />
+      <TabSwitch label="Part" value={tab} onChange={setTab} options={[["overview", "Overview"], ["drums", "Drums"], ["bass", "Bass"], ["chords", "Chords"], ["vocals", "Vocals & melody"], ["transcribe", "Transcribe it"]]} />
 
       {tab === "overview" && (
         <div className="space-y-3">
@@ -220,6 +221,10 @@ function PartsView({ n, parts, edit, getAudio }: { n: RefNote; parts: Parts; edi
           </div>
           <Caption>Switch a part off to leave it out when you press play.</Caption>
         </div>
+      )}
+
+      {tab === "transcribe" && (
+        <TranscribeParts key={pid} w={w} bars={bars} firstInSec={firstInSec} barTime={(b) => at(from + b)} step={step} keyRoot={a.keyRoot} minor={a.minor} pid={pid} getAudio={getAudio} />
       )}
 
       {tab === "drums" && (
