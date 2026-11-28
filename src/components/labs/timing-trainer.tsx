@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { horizon, startClock, stopClock } from "@/audio/clock"
 import { audio } from "@/audio/engine"
+import { toAudioTime } from "@/audio/audio-time"
 import { stop, toggle, usePlayingId } from "@/audio/playback"
 import { Caption, SECTION_TITLE } from "@/components/page"
 import { PlayButton } from "@/components/play-button"
@@ -24,13 +25,6 @@ function click(c: AudioContext, out: AudioNode, t: number, accent: boolean, main
   g.connect(out)
   o.start(t)
   o.stop(t + 0.06)
-}
-
-/** Converts a performance.now() time to the audio clock, using what the speakers are playing right now. */
-function toAudioTime(c: AudioContext, perfMs: number) {
-  const ts = c.getOutputTimestamp?.()
-  if (ts && ts.contextTime !== undefined && ts.performanceTime) return ts.contextTime + (perfMs - ts.performanceTime) / 1000
-  return c.currentTime - (performance.now() - perfMs) / 1000 - (c.outputLatency || c.baseLatency || 0)
 }
 
 export function TimingTrainer() {

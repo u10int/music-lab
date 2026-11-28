@@ -17,6 +17,8 @@ import { SYNTH_PATCHES } from "@/data/synth-patches"
 import { ConceptDemos, SignalFlow, SynthGuides, SynthSounds } from "@/components/labs/synth-school"
 import { SYNTH_STEPS } from "@/data/synths"
 import { FxLibrary } from "@/components/labs/fx-recipes"
+import { Rudiments } from "@/components/labs/rudiments"
+import { OdeszaDrums } from "@/components/labs/odesza-drums"
 import { FX_RECIPES } from "@/data/fx-recipes"
 import { GENRE_SOUNDS } from "@/data/genre-sounds"
 import { PATTERNS } from "@/data/patterns"
@@ -111,8 +113,16 @@ export function SynthsLab() {
 export function DrumsLab() {
   return (
     <div className="space-y-10">
-      <PageHeader title="Drums and sampling">Drum patterns from house to drum and bass, the Push drum layouts, and how Simpler slices a loop onto pads.</PageHeader>
+      <PageHeader title="Drums and sampling">Drum patterns from house to drum and bass, ODESZA-style drums and the rudiments behind them, the Push drum layouts, and how Simpler slices a loop onto pads.</PageHeader>
       <Block title="Drum pattern library" description={`${PATTERNS.length} patterns across ${new Set(PATTERNS.map((x) => x.family)).size} genres, one or two bars of 16ths each. Play one, then program it on Push or load it into the step sequencer.`}><DrumPatterns /></Block>
+      <Block title="ODESZA-style drums and the rudiments behind them" description="Four drum moves this style leans on, each built from a rudiment. Hear the move in a groove, then learn the rudiment below.">
+        <OdeszaDrums />
+      </Block>
+      <div id="rudiments" className="scroll-mt-20">
+        <Block title="Rudiments" description="The sticking patterns drummers learn first: rolls, diddles, flams and drags, 12 of the Percussive Arts Society's 40. Each one shows which hand plays, which strokes are accents, and where it turns up in a track. Play along on Push to practise them.">
+          <Rudiments />
+        </Block>
+      </div>
       <DrumLayouts />
       <NoteRepeat />
       <Block title="Slicing a loop"><SliceLab /></Block>

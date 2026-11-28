@@ -141,7 +141,8 @@ function noiseSrc(c: BaseAudioContext, t: number, dur: number) {
   return n
 }
 
-export function drum(c: BaseAudioContext, out: AudioNode, t: number, kind: DrumKind, vel = 1) {
+/** `tune` scales a tom's pitch (1 = the default mid tom). */
+export function drum(c: BaseAudioContext, out: AudioNode, t: number, kind: DrumKind, vel = 1, tune = 1) {
   const g = c.createGain()
   g.connect(out)
   const decay = (peak: number, len: number) => {
@@ -216,8 +217,8 @@ export function drum(c: BaseAudioContext, out: AudioNode, t: number, kind: DrumK
   } else if (kind === "tom") {
     const o = c.createOscillator()
     o.type = "sine"
-    o.frequency.setValueAtTime(170, t)
-    o.frequency.exponentialRampToValueAtTime(95, t + 0.25)
+    o.frequency.setValueAtTime(170 * tune, t)
+    o.frequency.exponentialRampToValueAtTime(95 * tune, t + 0.25)
     o.connect(g)
     decay(0.7, 0.35)
     o.start(t)
