@@ -1,7 +1,7 @@
 import {
   AudioLines, AudioWaveform, KeyboardMusic, BookOpen, CalendarCheck, ChevronRight, ClipboardCheck, Columns3, Disc3, Drum, Ear, Flag, Grid2x2, Grid3x3, Home,
   Layers, LayoutDashboard, Library, ListMusic, LogIn, Metronome, Music2, NotebookPen, PencilRuler, Piano, Repeat, Scissors, Settings,
-  SlidersHorizontal, Sun, Timer, Upload, FileMusic } from "lucide-react"
+  SlidersHorizontal, Sun, Timer, Upload, FileMusic, Gauge } from "lucide-react"
 import { NavLink, useLocation } from "react-router"
 import { AccountMenu, SignInDialog } from "@/components/account"
 import { MidiStatus } from "@/components/midi-status"
@@ -49,6 +49,7 @@ const SOUND: Item[] = [
   { to: "/labs/synths", label: "Synths", icon: KeyboardMusic },
   { to: "/labs/drums", label: "Drums and sampling", icon: Drum },
   { to: "/labs/mixing", label: "Mixing", icon: SlidersHorizontal },
+  { to: "/labs/loudness", label: "Loudness meter", icon: Gauge },
 ]
 const GUIDES: Item[] = [
   { to: "/genres", label: "Genres", icon: Library },

@@ -26,6 +26,7 @@ import { ProgressionBuilder } from "@/components/labs/progression-builder"
 import { LoopBuilder } from "@/components/labs/loop-builder"
 import { Sampler } from "@/components/labs/sampler"
 import { StemAnalyzer } from "@/components/labs/stem-analyzer"
+import { LoudnessMeter } from "@/components/labs/loudness-meter"
 import { MelodyLab as MelodyWriter } from "@/components/labs/melody-lab"
 import { MixEar } from "@/components/labs/mix-ear"
 import { MatchSound } from "@/components/labs/match-sound"
@@ -143,6 +144,15 @@ export function StemAnalyzerLab() {
     <div className="space-y-10">
       <PageHeader title="Stem Analyzer">Load a stem exported from Live and see exactly which notes play in any range of bars, on your set’s own bar numbers. Hear them back, read the key and chords, and export the bars as MIDI.</PageHeader>
       <StemAnalyzer />
+    </div>
+  )
+}
+
+export function LoudnessLab() {
+  return (
+    <div className="space-y-10">
+      <PageHeader title="Loudness meter">Measure your export the way streaming services do: integrated loudness, true peak and loudness range, next to a reference track, and what each service would do to its level.</PageHeader>
+      <LoudnessMeter />
     </div>
   )
 }
