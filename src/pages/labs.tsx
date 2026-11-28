@@ -28,6 +28,7 @@ import { Sampler } from "@/components/labs/sampler"
 import { StemAnalyzer } from "@/components/labs/stem-analyzer"
 import { LoudnessMeter } from "@/components/labs/loudness-meter"
 import { SoundEar } from "@/components/labs/sound-ear"
+import { FixMix } from "@/components/labs/fix-mix"
 import { MelodyLab as MelodyWriter } from "@/components/labs/melody-lab"
 import { MixEar } from "@/components/labs/mix-ear"
 import { MatchSound } from "@/components/labs/match-sound"
@@ -133,6 +134,7 @@ export function MixingLab() {
   return (
     <div className="space-y-10">
       <PageHeader title="Mixing">Where each part sits in the frequency range, and what sidechain ducking does to the bass.</PageHeader>
+      <Block title="Fix the mix" description="A loop with a broken mix. Fix the levels, low cuts and sidechain by ear, then check it against the target."><div id="fix-mix" className="scroll-mt-6"><FixMix /></div></Block>
       <Block title="Instrument ranges" description="Where each part’s notes are written, and where its energy sits in the spectrum."><FrequencyMap /></Block>
       <Block title="Sidechain: the kick ducks the bass"><SidechainLab /></Block>
       <Block title="Train your mixing ears" description="Guess the boosted EQ band, and spot compression and sidechain by ear."><MixEar /></Block>
