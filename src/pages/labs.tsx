@@ -25,6 +25,7 @@ import { TimingTrainer } from "@/components/labs/timing-trainer"
 import { ProgressionBuilder } from "@/components/labs/progression-builder"
 import { LoopBuilder } from "@/components/labs/loop-builder"
 import { Sampler } from "@/components/labs/sampler"
+import { StemAnalyzer } from "@/components/labs/stem-analyzer"
 import { MelodyLab as MelodyWriter } from "@/components/labs/melody-lab"
 import { MixEar } from "@/components/labs/mix-ear"
 import { MatchSound } from "@/components/labs/match-sound"
@@ -133,6 +134,15 @@ export function MixingLab() {
       <Block title="Sidechain: the kick ducks the bass"><SidechainLab /></Block>
       <Block title="Train your mixing ears" description="Guess the boosted EQ band, and spot compression and sidechain by ear."><MixEar /></Block>
       <More to="/instruments?tab=effects">the effects guide</More>
+    </div>
+  )
+}
+
+export function StemAnalyzerLab() {
+  return (
+    <div className="space-y-10">
+      <PageHeader title="Stem Analyzer">Load a stem exported from Live and see exactly which notes play in any range of bars, on your set’s own bar numbers. Hear them back, read the key and chords, and export the bars as MIDI.</PageHeader>
+      <StemAnalyzer />
     </div>
   )
 }

@@ -27,6 +27,7 @@ const DrumsLab = lazy(() => labs().then((m) => ({ default: m.DrumsLab })))
 const ArrangementLab = lazy(() => labs().then((m) => ({ default: m.ArrangementLab })))
 const MixingLab = lazy(() => labs().then((m) => ({ default: m.MixingLab })))
 const SequencerLab = lazy(() => labs().then((m) => ({ default: m.SequencerLab })))
+const StemAnalyzerLab = lazy(() => labs().then((m) => ({ default: m.StemAnalyzerLab })))
 const TimingLab = lazy(() => labs().then((m) => ({ default: m.TimingLab })))
 const ProgressionLab = lazy(() => labs().then((m) => ({ default: m.ProgressionLab })))
 const LoopLab = lazy(() => labs().then((m) => ({ default: m.LoopLab })))
@@ -143,6 +144,7 @@ const router = createBrowserRouter([
       { path: "/labs/arrangement", element: <ArrangementLab /> },
       { path: "/labs/mixing", element: <MixingLab /> },
       { path: "/labs/sequencer", element: <SequencerLab /> },
+      { path: "/labs/stem-analyzer", element: <StemAnalyzerLab /> },
       { path: "/labs/timing", element: <TimingLab /> },
       { path: "/labs/progressions", element: <ProgressionLab /> },
       { path: "/labs/loop-builder", element: <LoopLab /> },

@@ -16,6 +16,26 @@ export const chordName = (c: BarChord) => NOTE[c.root] + (c.minor ? "m" : "")
 /** Note names as Live shows them: middle C is C3. */
 export const noteName = (m: number) => NOTE[m % 12] + (Math.floor(m / 12) - 2)
 export const mmss = (t: number) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0")
+
+/** A note’s length in plain terms: “1 bar”, “2 beats”, “8th”, or ms when it isn’t on the grid. */
+export function noteLength(len: number, stepMs?: number) {
+  if (Math.abs(len - Math.round(len)) > 0.05) return stepMs ? `${Math.round(len * stepMs)} ms` : `${len.toFixed(1)} 16ths`
+  const l = Math.round(len)
+  if (l % 16 === 0) return `${l / 16} bar${l > 16 ? "s" : ""}`
+  if (l % 4 === 0) return `${l / 4} beat${l > 4 ? "s" : ""}`
+  if (l === 2) return "8th"
+  if (l === 1) return "16th"
+  if (l === 6) return "dotted quarter"
+  if (l === 3) return "dotted 8th"
+  return `${l} 16ths`
+}
+
+/** Where a step falls, written the way Live’s arrangement position is: bar.beat.sixteenth. */
+export function notePlace(step: number, firstBar: number) {
+  const s = Math.max(0, Math.round(step)), bar = firstBar + Math.floor(s / 16), beat = Math.floor((s % 16) / 4) + 1
+  return `${bar}.${beat}.${(s % 4) + 1}`
+}
+
 export const GRID_NAME: Record<DrumFill["grid"], string> = { "16ths": "16ths", "16th triplets": "16th-note triplets", "32nds": "32nd notes", "8th triplets": "8th-note triplets" }
 
 /** The chord as a Roman numeral in the key, or null when it isn’t one of the key’s own chords. */

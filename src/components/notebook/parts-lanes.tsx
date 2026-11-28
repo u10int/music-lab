@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import type { DrumFill } from "@/lib/transcribe-core"
 import { cn } from "@/lib/utils"
-import { chordName, noteName, roman, type ChordEv, type DrumEv, type NoteEv } from "./parts-model"
+import { chordName, noteLength, noteName, notePlace, roman, type ChordEv, type DrumEv, type NoteEv } from "./parts-model"
 import { LIVE, PART_COLOR } from "./parts-play"
 
 /** “Bar 3 of 8 · beat 2”, with a thin bar for the whole window. */
@@ -38,25 +38,6 @@ export function Playhead({ step, total }: { step: number; total: number }) {
 const sounding = (n: { step: number; len: number }, step: number) => step >= n.step && step < n.step + n.len
 
 /** A piano roll: one row per semitone, the sounding note filled in the live colour. */
-/** A note’s length in plain terms: “1 bar”, “2 beats”, “8th”, or ms when it isn’t on the grid. */
-function noteLength(len: number, stepMs?: number) {
-  if (Math.abs(len - Math.round(len)) > 0.05) return stepMs ? `${Math.round(len * stepMs)} ms` : `${len.toFixed(1)} 16ths`
-  const l = Math.round(len)
-  if (l % 16 === 0) return `${l / 16} bar${l > 16 ? "s" : ""}`
-  if (l % 4 === 0) return `${l / 4} beat${l > 4 ? "s" : ""}`
-  if (l === 2) return "8th"
-  if (l === 1) return "16th"
-  if (l === 6) return "dotted quarter"
-  if (l === 3) return "dotted 8th"
-  return `${l} 16ths`
-}
-
-/** Where a step falls, written the way Live’s arrangement position is: bar.beat.sixteenth. */
-function notePlace(step: number, firstBar: number) {
-  const s = Math.max(0, Math.round(step)), bar = firstBar + Math.floor(s / 16), beat = Math.floor((s % 16) / 4) + 1
-  return `${bar}.${beat}.${(s % 4) + 1}`
-}
-
 export function Roll({ notes, bars, step, label, className, names = true, color = "var(--foreground)", firstBar = 1, stepMs }: { notes: NoteEv[]; bars: number; step: number; label: string; className?: string; names?: boolean; color?: string; firstBar?: number; stepMs?: number }) {
   const [hover, setHover] = useState<number | null>(null)
   const W = bars * 16

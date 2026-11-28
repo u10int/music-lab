@@ -1,8 +1,7 @@
 import {
   AudioLines, AudioWaveform, KeyboardMusic, BookOpen, CalendarCheck, ChevronRight, ClipboardCheck, Columns3, Disc3, Drum, Ear, Flag, Grid2x2, Grid3x3, Home,
   Layers, LayoutDashboard, Library, ListMusic, LogIn, Metronome, Music2, NotebookPen, PencilRuler, Piano, Repeat, Scissors, Settings,
-  SlidersHorizontal, Sun, Timer, Upload,
-} from "lucide-react"
+  SlidersHorizontal, Sun, Timer, Upload, FileMusic } from "lucide-react"
 import { NavLink, useLocation } from "react-router"
 import { AccountMenu, SignInDialog } from "@/components/account"
 import { MidiStatus } from "@/components/midi-status"
@@ -37,6 +36,7 @@ const CREATE: Item[] = [
   { to: "/labs/sequencer", label: "Step sequencer", icon: Grid2x2 },
   { to: "/labs/arrangement", label: "Arrangement", icon: Columns3 },
   { to: "/labs/sampler", label: "Sampler", icon: Scissors },
+  { to: "/labs/stem-analyzer", label: "Stem Analyzer", icon: FileMusic },
 ]
 const THEORY: Item[] = [
   { to: "/labs/theory", label: "Scales and chords", icon: Music2 },
