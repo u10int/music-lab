@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils"
 import { MidiOutPicker } from "@/components/midi-out-picker"
 import { Toolbar } from "@/components/toolbar"
 import { Field } from "@/components/field"
+import { PushChordGrid } from "@/components/push/chord-grid"
 import { browserSound, sendNote } from "@/midi/midi-out"
 
 type Sound = "keys" | "pad" | "pluck"
@@ -246,6 +247,16 @@ export function ProgressionBuilder() {
           <h3 className="font-semibold">{bar >= 0 ? "Now playing" : "First chord"}: {chordName(T, curD, st.sevenths).name}</h3>
           <Piano scale={T.pcs} names={T.names} root={T.pc} chord={tones(T, curD, st.sevenths)} label={`Piano showing ${chordName(T, curD, st.sevenths).name}`} />
           <Caption>Voiced as {voiced[current].map((n) => ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"][n % 12] + (Math.floor(n / 12) - 2)).join(" ")}, with the bass on {T.names[T.chords[curD].d]}.</Caption>
+        </div>
+      )}
+
+      {st.chords.length > 0 && (
+        <div className="space-y-3 border-t pt-6">
+          <div className="space-y-1">
+            <h2 className={SECTION_TITLE}>On the Push grid</h2>
+            <Caption>Where each chord sits on Push's 64 pads in Note mode, in root position, with each chord placed near the last so your hand barely moves. It follows the loop while it plays.</Caption>
+          </div>
+          <PushChordGrid T={T} prog={st.chords} names={st.chords.map((d) => chordName(T, d, st.sevenths).name)} sevenths={st.sevenths} current={bar} />
         </div>
       )}
 
