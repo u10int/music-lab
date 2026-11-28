@@ -11,7 +11,7 @@ export const SPRINTS: Sprint[] = [
   { id: "s1", n: 1, c: "--s1", title: "Drive Live from Push", short: "Push + drums",
     goal: "An 8-bar drum loop at 140–150 BPM, made entirely on Push.",
     done: "You can make a new 4-bar beat from a blank pad in under 10 minutes without the mouse.",
-    mouse: "Saving the template and setting audio preferences.",
+    mouse: "Saving the template, setting audio preferences, and the one synth exercise, which builds a sound in Live on screen.",
     skills: ["Create tracks, load a Drum Rack, browse and swap pads from Push", "Step sequencer: loop length, hits, per-step velocity and nudge", "Real-time recording with Note Repeat and fixed length", "Swing/groove and quantize from Push", "Duplicate, double loop, delete, undo, Capture MIDI", "Launch clips and scenes from the grid"],
     weeks: [
       { mon: "Learn the Push layout and Drum Rack basics.", mid: "One kick/snare/hat pattern a day: straight, swung, half-time.", fri: "Recreate the drums from a phonk or wave track by ear.", wknd: "Build the 8-bar loop with a fill in bar 8." },
@@ -20,7 +20,7 @@ export const SPRINTS: Sprint[] = [
   { id: "s2", n: 2, c: "--s2", title: "Harmony on the grid", short: "Scales + chords",
     goal: "A 4-scene Session sketch in a minor key: drums, bass, chords and a short lead in each scene.",
     done: "You can pick a key on Push and play a 4-chord minor progression without looking anything up.",
-    mouse: "Nothing. Keep 15 minutes a day on scales and chords; the grid stands in for the keyboard.",
+    mouse: "Only the synth exercises, which build sounds in Live on screen. Keep 15 minutes a day on scales and chords; the grid stands in for the keyboard.",
     skills: ["Scale mode: key, scale, In Key vs Chromatic layout", "Find root, 3rd and 5th; play minor and major triads as one hand shape", "Play i–VI–III–VII and i–iv–v in 3 keys", "Bassline on chord roots, then passing notes", "Record, loop and overdub; clip lengths per scene"],
     weeks: [
       { mon: "Scale mode and why the grid is laid out in fourths.", mid: "One key a day: A minor, F minor, C# minor. Play its chords, record a clip.", fri: "Play a progression from a reference track on Push.", wknd: "Build scenes 1 and 2." },
@@ -29,7 +29,7 @@ export const SPRINTS: Sprint[] = [
   { id: "s3", n: 3, c: "--s3", title: "Sound design with the encoders", short: "Sound design",
     goal: "A 4-sound preset pack in your User Library: bass, pluck or lead, pad, and a custom drum kit.",
     done: "You can start Drift from its init patch and reach something usable in 10 minutes.",
-    mouse: "Saving presets. Ignore Operator FM, Max for Live synths and third-party plugins.",
+    mouse: "Saving presets, and the synth exercises, which recreate genre sounds in Live on screen. Ignore Max for Live synths and third-party plugins.",
     skills: ["Device mode: parameter tabs and Rack banks; lock a device to Push", "Drift basics: oscillator, filter, envelope, LFO", "Wavetable for bass and pads; Meld for textures", "Instrument Rack with 8 macros, saved", "Effects chain: Saturator or Roar, Auto Filter, Reverb, Delay"],
     weeks: [
       { mon: "What envelopes and filters do (Learning Synths).", mid: "One sound a day in Drift, tweaked only with the encoders.", fri: "Match a bass sound from a reference track.", wknd: "Finish bass and pluck, map macros, save both." },
@@ -38,7 +38,7 @@ export const SPRINTS: Sprint[] = [
   { id: "s4", n: 4, c: "--s4", title: "Sampling", short: "Sampling",
     goal: "A 1-minute phonk or wave sketch built on one chopped sample: a vocal, a cowbell line or a melodic loop.",
     done: "You can warp an unfamiliar loop, slice it and play a new phrase in 15 minutes.",
-    mouse: "Placing warp markers precisely.",
+    mouse: "Placing warp markers precisely, and the synth exercises, which build sounds in Live on screen.",
     skills: ["Browse Splice from Live; audition in key and tempo", "Simpler: Classic, One-Shot, Slice; play chops on the grid", "Warping: modes, markers, fitting a loop to tempo", "Resample your output and chop it again", "Pitch and reverse chops; a phonk cowbell melody in Simpler"],
     weeks: [
       { mon: "Simpler's three modes.", mid: "Chop one sample a day into 8–16 slices and play a new rhythm.", fri: "Recreate a sample flip from a reference.", wknd: "Start the sketch: chopped sample, Sprint 1 drums, Sprint 3 bass." },
@@ -47,7 +47,7 @@ export const SPRINTS: Sprint[] = [
   { id: "s5", n: 5, c: "--s5", title: "Arrangement", short: "Arrangement",
     goal: "A 2:30–3:00 progressive house arrangement at 120–124 BPM: intro, build, drop, breakdown, drop, outro.",
     done: "The track holds your attention start to finish without you touching anything.",
-    mouse: "Arrangement editing. This is the one sprint where the screen leads.",
+    mouse: "Arrangement editing and the synth exercises. This is the one sprint where the screen leads.",
     skills: ["Perform 6–8 Session scenes into Arrangement from Push", "Record automation live with the encoders", "Tension tools: risers, noise sweeps, drop-outs, reverse cymbals", "Layering: rolling bass, evolving pad, perc every 8–16 bars", "Cut, extend and clean up in Arrangement view"],
     weeks: [
       { mon: "Map a reference track bar by bar: what enters and leaves where.", mid: "Build the scenes that match the map.", fri: "Perform the scenes into Arrangement in one take.", wknd: "Record the full take with automation." },

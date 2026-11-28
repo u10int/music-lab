@@ -3,6 +3,7 @@ import { EAR_TRACK, LIVE_DRILLS, SMALLER, STUCK } from "@/data/learning"
 import { SCALES } from "@/data/labs"
 import { theory } from "@/lib/theory"
 import { SPRINTS } from "@/data/sprints"
+import { synthExercise } from "@/data/synth-exercises"
 import { dueCards } from "@/lib/cards"
 import { currentWeek, sprintForWeek, todayISO, weekOf, type Progress } from "@/lib/store"
 
@@ -35,10 +36,13 @@ export function buildDay(p: Progress, sel: string, opts: { root: number; scale: 
   const dayKey = `${s.id}-w${weekInSprint + 1}-${slot}`
   const plan = dayPlan(s.id, (weekInSprint + 1) as 1 | 2, slot, slot === "mid" ? day - 2 : 0, key)
 
-  // The session: the plan's steps, then one drill in Live itself so the screen workflow keeps pace with Push.
+  // The session: the plan's steps, then work in Live itself so the screen workflow keeps pace with Push:
+  // a synth exercise on the days that have one, otherwise a short drill.
+  const synth = inPlan ? synthExercise(s.id, weekInSprint, day) : null
   const drills = LIVE_DRILLS[s.id] ?? []
-  const live = drills.length ? drills[(sprintDay - 1) % drills.length] : null
+  const live = synth ? null : drills.length ? drills[(sprintDay - 1) % drills.length] : null
   let steps: PlanItem[] = (plan?.steps ?? []).map((st) => ({ id: "s-" + slug(st.title), title: st.title, text: st.detail, min: st.min, link: st.link }))
+  if (synth) steps.push({ id: "s-synth-" + slug(synth.title), title: synth.title, text: synth.text, min: synth.min, link: synth.link, tag: "In Live" })
   if (live) steps.push({ id: "s-live-" + slug(live.text), title: "Now in Live", text: live.text, min: live.min, link: live.link, tag: "In Live" })
 
   // Warm-ups: the plan's first two, then up to two picked from what you need most.
@@ -78,7 +82,7 @@ export function buildDay(p: Progress, sel: string, opts: { root: number; scale: 
 
   return {
     s, si, week, inPlan, slot, slotName, day, date, weekInSprint, sprintDay, dayKey, key,
-    plan, steps, warm, live,
+    plan, steps, warm, live, synth,
     smaller: SMALLER[dayKey], stuck: STUCK[s.id],
     planMin: opts.short ? 30 : PLAN_MIN[slot],
   }
