@@ -8,16 +8,27 @@ import { FX_RECIPES } from "@/data/fx-recipes"
 import { SHORT } from "@/data/push"
 import { GENRE_INFO } from "@/data/genres"
 import { SPRINTS } from "@/data/sprints"
+import { RUDIMENTS } from "@/data/rudiments"
+import { SYNTH_PATCHES } from "@/data/synth-patches"
+import { ARTISTS } from "@/data/artists"
 import { slug } from "@/lib/utils"
 
 const PAGES: [string, string][] = [
-  ["Today", "/today"], ["Dashboard", "/"], ["Practice log", "/practice"], ["Flashcards", "/flashcards"], ["Weekly exports", "/exports"],
-  ["How the plan works", "/plan"], ["Track planner", "/planner"], ["Scales and chords", "/labs/theory"], ["Chord progressions", "/labs/progressions"],
-  ["Play along", "/labs/play-along"], ["Sound design", "/labs/sound-design"], ["Synths", "/labs/synths"], ["Drums and sampling", "/labs/drums"], ["Drum rudiments", "/labs/drums#rudiments"], ["Step sequencer", "/labs/sequencer"],
-  ["Arrangement", "/labs/arrangement"], ["Mixing", "/labs/mixing"], ["Ear training", "/labs/ear"], ["Timing trainer", "/labs/timing"],
-  ["Loop builder", "/labs/loop-builder"], ["Melody", "/labs/melody"], ["Weekly review", "/review"], ["Sampler", "/labs/sampler"], ["Stem Analyzer", "/labs/stem-analyzer"], ["Loudness meter", "/labs/loudness"], ["Reference notebook", "/notebook"], ["Genres", "/genres"], ["Artist techniques", "/artists"],
-  ["Circle of fifths", "/labs/theory?tab=circle"], ["Modes", "/labs/theory?tab=modes"], ["Borrowed chords", "/labs/theory?tab=borrowed"], ["Find the key", "/labs/theory?tab=find"],
-  ["Live instruments and effects", "/instruments"], ["Push 3 guide", "/push"], ["Settings and data", "/settings"],
+  // Practice
+  ["Today", "/today"], ["Progress", "/progress"], ["Practice log", "/progress?tab=log"], ["Weekly review", "/progress?tab=review"], ["Weekly exports", "/progress?tab=exports"], ["Flashcards", "/flashcards"],
+  // Make
+  ["Loop builder", "/labs/loop-builder"], ["Step sequencer", "/labs/sequencer"], ["Chord progressions", "/labs/progressions"], ["Chord shapes on the Push grid", "/labs/progressions"], ["Melody", "/labs/melody"], ["Sampler", "/labs/sampler"],
+  ["Track planner", "/planner"], ["Example arrangements", "/planner?tab=examples"],
+  // Analyze
+  ["Reference notebook", "/notebook"], ["Transcribe a reference", "/notebook"], ["Stem analyzer", "/labs/stem-analyzer"], ["Loudness meter", "/labs/loudness"],
+  // Learn
+  ["Scales and chords", "/labs/theory"], ["Circle of fifths", "/labs/theory?tab=circle"], ["Modes", "/labs/theory?tab=modes"], ["Borrowed chords", "/labs/theory?tab=borrowed"], ["Find the key", "/labs/theory?tab=find"],
+  ["Play along", "/labs/play-along"], ["Ear training", "/labs/ear"], ["Rhythm dictation", "/labs/ear#rhythm"], ["Mixing ears", "/labs/ear#mixing-ears"], ["Sound design ears", "/labs/ear#sound-ears"],
+  ["Drums and rhythm", "/labs/drums"], ["Drum patterns", "/labs/drums?tab=patterns"], ["Drum rudiments", "/labs/drums?tab=rudiments"], ["ODESZA-style drums", "/labs/drums?tab=rudiments"], ["Timing trainer", "/labs/drums?tab=timing"], ["Slicing a loop", "/labs/drums?tab=slicing"],
+  ["Sound design", "/labs/sound-design"], ["Genre sounds", "/labs/sound-design?tab=sounds"], ["Effect recipes", "/labs/sound-design?tab=effects"], ["Patch library", "/labs/sound-design?tab=patches"], ["Synth basics", "/labs/sound-design?tab=basics"], ["Synth playground", "/labs/sound-design?tab=basics"], ["Your synths", "/labs/sound-design?tab=synths"],
+  ["Mixing", "/labs/mixing"], ["Fix the mix", "/labs/mixing#fix-mix"], ["Instrument ranges", "/labs/mixing"], ["Sidechain", "/labs/mixing"],
+  // Reference
+  ["Genres", "/genres"], ["Artist techniques", "/artists"], ["Live instruments and effects", "/instruments"], ["Push 3 guide", "/push"], ["How the plan works", "/plan"], ["Settings and data", "/settings"],
 ]
 /** Plain substring matching, ranked: label start, then label, then description. */
 function score(value: string, search: string, keywords?: string[]) {
@@ -48,9 +59,12 @@ export default function SearchDialog({ open, setOpen }: { open: boolean; setOpen
     { heading: "Glossary", items: GLOSS.map(([id, term, , def]) => ({ label: term, hint: def, to: `/instruments?tab=glossary#gl-${id}` })) },
     { heading: "Push 3 shortcuts", items: SHORT.map(([combo, effect]) => ({ label: combo, hint: effect, to: "/push?tab=shortcuts" })) },
     { heading: "Genres", items: GENRE_INFO.map((g) => ({ label: FAMILIES.find(([f]) => f === g.id)?.[1] ?? g.id, hint: `${g.tempo[0]}–${g.tempo[1]} BPM`, to: `/genres/${g.id}` })) },
-    { heading: "Genre sounds", items: GENRE_SOUNDS.map((g) => ({ label: g.name, hint: g.genre, to: `/labs/sound-design#sound-${g.id}` })) },
-    { heading: "Effect recipes", items: FX_RECIPES.map((r) => ({ label: r.name, hint: r.kind, to: `/labs/sound-design#fx-${r.id}` })) },
-    { heading: "Drum patterns", items: PATTERNS.map((p) => ({ label: p.name, hint: p.bpm, to: `/labs/drums#pat-${p.id}` })) },
+    { heading: "Genre sounds", items: GENRE_SOUNDS.map((g) => ({ label: g.name, hint: g.genre, to: `/labs/sound-design?tab=sounds#sound-${g.id}` })) },
+    { heading: "Effect recipes", items: FX_RECIPES.map((r) => ({ label: r.name, hint: r.kind, to: `/labs/sound-design?tab=effects#fx-${r.id}` })) },
+    { heading: "Drum patterns", items: PATTERNS.map((p) => ({ label: p.name, hint: p.bpm, to: `/labs/drums?tab=patterns#pat-${p.id}` })) },
+    { heading: "Rudiments", items: RUDIMENTS.map((r) => ({ label: r.name, hint: `${r.family} rudiment`, to: `/labs/drums?tab=rudiments&rudiment=${r.id}#rudiments` })) },
+    { heading: "Synth patches", items: SYNTH_PATCHES.map((p) => ({ label: p.name, hint: p.cat, to: `/labs/sound-design?tab=patches#patch-${p.id}` })) },
+    { heading: "Artists", items: ARTISTS.map((a) => ({ label: a.name, hint: a.genres.map((g) => FAMILIES.find(([f]) => f === g)?.[1] ?? g).join(", "), to: `/artists#artist-${a.id}` })) },
   ], [])
   return (
       <CommandDialog filter={score} open={open} onOpenChange={setOpen} title="Search Music Lab" description="Find pages, sounds, instruments, effects, terms, shortcuts and drum patterns">

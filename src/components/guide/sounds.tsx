@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Link } from "react-router"
 import { Search } from "lucide-react"
 import { toggle } from "@/audio/playback"
 import { PREVIEW } from "@/audio/previews"
@@ -77,6 +78,7 @@ export function Sounds({ initialQuery = "" }: { initialQuery?: string }) {
           <h2 className={SECTION_TITLE}>Find a sound</h2>
           <span className="text-muted-foreground text-sm tabular-nums" aria-live="polite">{list.length} of {RECIPES.length} sounds</span>
         </div>
+        <p className="text-muted-foreground text-sm text-pretty">Quick recipes for everyday sounds with Live’s own instruments. For signature sounds from your genres, played in your key, see <Link className="text-foreground underline underline-offset-2" to="/labs/sound-design">Genre sounds</Link>; for starting points in Wavetable, Drift, Massive and Spire, the <Link className="text-foreground underline underline-offset-2" to="/labs/sound-design?tab=patches">Patch library</Link>.</p>
         <div className="flex flex-wrap items-end gap-3">
           <div className="grid w-full max-w-xs gap-1.5">
             <Label htmlFor="recipe-q">Search</Label>

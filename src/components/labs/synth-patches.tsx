@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { RotateCcw } from "lucide-react"
+import { useLocation } from "react-router"
 import { horizon, startClock, stopClock } from "@/audio/clock"
 import { drum } from "@/audio/engine"
 import { fxChain, voice, type FxSettings, type Patch } from "@/audio/patch"
@@ -135,6 +136,12 @@ function PatchCard({ s, synth, setSynth }: { s: SynthPatch; synth: PatchSynth; s
 export function PatchLibrary() {
   const [cat, setCat] = usePref<PatchCategory | "all">("patch-cat", "all")
   const [synth, setSynth] = usePref<PatchSynth>("patch-synth", "wavetable")
+  // A link to #patch-<id> shows that patch's category.
+  const { hash } = useLocation()
+  useEffect(() => {
+    const target = hash.startsWith("#patch-") && SYNTH_PATCHES.find((x) => "#patch-" + x.id === hash)
+    if (target && cat !== "all" && target.cat !== cat) setCat(target.cat)
+  }, [hash, cat, setCat])
   const list = SYNTH_PATCHES.filter((p) => cat === "all" || p.cat === cat)
   return (
     <div className="space-y-4">

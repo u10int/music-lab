@@ -1,7 +1,7 @@
 import {
-  AudioLines, AudioWaveform, KeyboardMusic, BookOpen, CalendarCheck, ChevronRight, ClipboardCheck, Columns3, Disc3, Drum, Ear, Flag, Grid2x2, Grid3x3, Home,
-  Layers, LayoutDashboard, Library, ListMusic, LogIn, Metronome, Music2, NotebookPen, PencilRuler, Piano, Repeat, Scissors, Settings,
-  SlidersHorizontal, Sun, Timer, Upload, FileMusic, Gauge, UsersRound } from "lucide-react"
+  AudioLines, AudioWaveform, BookOpen, CalendarCheck, ChevronRight, Disc3, Drum, Ear, Flag, Grid2x2, Grid3x3, Home,
+  Layers, LayoutDashboard, Library, ListMusic, LogIn, Music2, NotebookPen, PencilRuler, Piano, Repeat, Scissors, Settings,
+  SlidersHorizontal, Sun, FileMusic, Gauge, UsersRound } from "lucide-react"
 import { NavLink, useLocation } from "react-router"
 import { AccountMenu, SignInDialog } from "@/components/account"
 import { MidiStatus } from "@/components/midi-status"
@@ -19,39 +19,33 @@ type Item = { to: string; label: string; icon: React.ComponentType<{ className?:
 
 const PRACTICE: Item[] = [
   { to: "/today", label: "Today", icon: Sun },
-  { to: "/", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/progress", label: "Progress", icon: LayoutDashboard },
 ]
 const PRACTICE_AFTER: Item[] = [
-  { to: "/practice", label: "Practice log", icon: Timer },
   { to: "/flashcards", label: "Flashcards", icon: Layers },
-  { to: "/review", label: "Weekly review", icon: ClipboardCheck },
-  { to: "/exports", label: "Exports", icon: Upload },
-  { to: "/planner", label: "Track planner", icon: PencilRuler },
-  { to: "/notebook", label: "Reference notebook", icon: NotebookPen },
 ]
-const CREATE: Item[] = [
+const MAKE: Item[] = [
   { to: "/labs/loop-builder", label: "Loop builder", icon: Repeat },
-  { to: "/labs/melody", label: "Melody", icon: AudioLines },
-  { to: "/labs/progressions", label: "Chord progressions", icon: ListMusic },
   { to: "/labs/sequencer", label: "Step sequencer", icon: Grid2x2 },
-  { to: "/labs/arrangement", label: "Arrangement", icon: Columns3 },
+  { to: "/labs/progressions", label: "Chord progressions", icon: ListMusic },
+  { to: "/labs/melody", label: "Melody", icon: AudioLines },
   { to: "/labs/sampler", label: "Sampler", icon: Scissors },
-  { to: "/labs/stem-analyzer", label: "Stem Analyzer", icon: FileMusic },
+  { to: "/planner", label: "Track planner", icon: PencilRuler },
 ]
-const THEORY: Item[] = [
+const ANALYZE: Item[] = [
+  { to: "/notebook", label: "Reference notebook", icon: NotebookPen },
+  { to: "/labs/stem-analyzer", label: "Stem analyzer", icon: FileMusic },
+  { to: "/labs/loudness", label: "Loudness meter", icon: Gauge },
+]
+const LEARN: Item[] = [
   { to: "/labs/theory", label: "Scales and chords", icon: Music2 },
   { to: "/labs/play-along", label: "Play along", icon: Piano },
   { to: "/labs/ear", label: "Ear training", icon: Ear },
-  { to: "/labs/timing", label: "Timing trainer", icon: Metronome },
-]
-const SOUND: Item[] = [
+  { to: "/labs/drums", label: "Drums and rhythm", icon: Drum },
   { to: "/labs/sound-design", label: "Sound design", icon: AudioWaveform },
-  { to: "/labs/synths", label: "Synths", icon: KeyboardMusic },
-  { to: "/labs/drums", label: "Drums and sampling", icon: Drum },
   { to: "/labs/mixing", label: "Mixing", icon: SlidersHorizontal },
-  { to: "/labs/loudness", label: "Loudness meter", icon: Gauge },
 ]
-const GUIDES: Item[] = [
+const REFERENCE: Item[] = [
   { to: "/genres", label: "Genres", icon: Library },
   { to: "/artists", label: "Artist techniques", icon: UsersRound },
   { to: "/instruments", label: "Live instruments and effects", icon: BookOpen },
@@ -164,7 +158,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         {mine ? (
-          <Section id="practice" label="My practice">
+          <Section id="practice" label="Practice">
             {PRACTICE.map((it) => <Link_ key={it.to} it={it} />)}
             <SprintsItem />
             {PRACTICE_AFTER.map((it) => <Link_ key={it.to} it={it} />)}
@@ -181,10 +175,10 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroup>
         ) : null}
-        <Section id="create" label="Create">{CREATE.map((it) => <Link_ key={it.to} it={it} />)}</Section>
-        <Section id="theory" label="Theory and ears">{THEORY.map((it) => <Link_ key={it.to} it={it} />)}</Section>
-        <Section id="sound" label="Sound">{SOUND.map((it) => <Link_ key={it.to} it={it} />)}</Section>
-        <Section id="guides" label="Guides">{GUIDES.map((it) => <Link_ key={it.to} it={it} />)}</Section>
+        <Section id="make" label="Make">{MAKE.map((it) => <Link_ key={it.to} it={it} />)}</Section>
+        <Section id="analyze" label="Analyze">{ANALYZE.map((it) => <Link_ key={it.to} it={it} />)}</Section>
+        <Section id="learn" label="Learn">{LEARN.map((it) => <Link_ key={it.to} it={it} />)}</Section>
+        <Section id="reference" label="Reference">{REFERENCE.map((it) => <Link_ key={it.to} it={it} />)}</Section>
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>

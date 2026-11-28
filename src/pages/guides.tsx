@@ -18,11 +18,11 @@ export function InstrumentsPage() {
   const q = params.get("q") ?? ""
   return (
     <div className="space-y-8">
-      <PageHeader title="Live instruments and effects">Which Live 12 Suite instrument to use, 21 sound recipes you can preview, the effects and chains to reach for, and the words you'll see along the way.</PageHeader>
+      <PageHeader title="Live instruments and effects">Which Live 12 Suite instrument to use for a sound, with quick recipes you can preview, the effects and chains to reach for, and the words you'll see along the way.</PageHeader>
       <UrlTabs
         label="Guide section"
         tabs={[
-          ["sounds", "Sounds", <Sounds key={q} initialQuery={q} />],
+          ["sounds", "Which instrument", <Sounds key={q} initialQuery={q} />],
           ["identify", "Identify a sound", <Identify key="identify" />],
           ["instruments", "Instruments", <Instruments key="instruments" />],
           ["effects", "Effects", <Effects key="effects" />],

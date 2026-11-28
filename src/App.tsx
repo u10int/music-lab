@@ -118,7 +118,12 @@ function Layout() {
 }
 
 function NotFound() {
-  return <p>That page doesn't exist. <a className="underline" href="/">Go home</a>.</p>
+  return (
+    <div className="max-w-xl space-y-4">
+      <h1 className="text-title font-medium">Page not found</h1>
+      <p className="text-pretty">That page doesn’t exist, or it has moved. Press Ctrl K (⌘K on a Mac) to search every page, sound and pattern, or go to <Link className="underline" to="/">your home page</Link>.</p>
+    </div>
+  )
 }
 
 const router = createBrowserRouter([

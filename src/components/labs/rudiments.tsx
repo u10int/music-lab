@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Download } from "lucide-react"
+import { useSearchParams } from "react-router"
 import { horizon, startClock, stopClock } from "@/audio/clock"
 import { audio, drum } from "@/audio/engine"
 import { toAudioTime } from "@/audio/audio-time"
@@ -38,6 +39,10 @@ interface Hit { stroke: number; off: number; handOk: boolean; vel: number }
 
 export function Rudiments() {
   const [id, setId] = usePref<string>("rudiment", "single")
+  // ?rudiment=<id> (from search) picks one.
+  const [params] = useSearchParams()
+  const asked = params.get("rudiment")
+  useEffect(() => { if (asked && RUDIMENTS.some((x) => x.id === asked)) setId(asked) }, [asked, setId])
   const r = RUDIMENTS.find((x) => x.id === id) ?? RUDIMENTS[0]
   const [tempos, setTempos] = usePref<Record<string, number>>("rudiment-tempo", {})
   const tempo = tempos[r.id] ?? r.start
