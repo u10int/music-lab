@@ -132,7 +132,7 @@ export function RhythmDictation() {
   )
 }
 
-const QUIZZES: [string, string][] = [["rhythm", "Rhythm dictation"], ["chords", "Chord quality"], ["intervals", "Intervals"], ["progressions", "Progressions"], ["degrees", "Scale degrees"], ["keys", "Major or minor"], ["mix-eq", "EQ band"], ["match", "Match the sound"]]
+const QUIZZES: [string, string][] = [["rhythm", "Rhythm dictation"], ["chords", "Chord quality"], ["intervals", "Intervals"], ["progressions", "Progressions"], ["degrees", "Scale degrees"], ["keys", "Major or minor"], ["mix-eq", "EQ band"], ["match", "Match the sound"], ["synth-knob", "Which knob"], ["synth-fx", "Which effect"]]
 
 /** Accuracy per ear drill over the last 14 days, one bar per day, with this sprint's focus drill first. */
 export function EarTrack({ focus }: { focus?: string }) {

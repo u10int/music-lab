@@ -27,6 +27,7 @@ import { LoopBuilder } from "@/components/labs/loop-builder"
 import { Sampler } from "@/components/labs/sampler"
 import { StemAnalyzer } from "@/components/labs/stem-analyzer"
 import { LoudnessMeter } from "@/components/labs/loudness-meter"
+import { SoundEar } from "@/components/labs/sound-ear"
 import { MelodyLab as MelodyWriter } from "@/components/labs/melody-lab"
 import { MixEar } from "@/components/labs/mix-ear"
 import { MatchSound } from "@/components/labs/match-sound"
@@ -74,6 +75,7 @@ export function EarLab() {
       <Block title="Rhythm dictation" description="Hear a one-bar beat, rebuild it on the grid, and check it hit by hit."><div id="rhythm" className="scroll-mt-6"><RhythmDictation /></div></Block>
       <Block title="Notes and chords" description="Chord qualities, intervals, progressions, scale degrees and keys."><EarTraining /></Block>
       <Block title="Mixing ears" description="Hear EQ, compression and sidechain the way you will in your own mixes."><MixEar /></Block>
+      <Block title="Sound design ears" description="Hear what one synth control or one effect does, so you know which knob to reach for."><div id="sound-ears" className="scroll-mt-6"><SoundEar /></div></Block>
     </div>
   )
 }

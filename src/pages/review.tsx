@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 const QUIZ: Record<string, [string, string]> = {
   chords: ["Chord quality", "/labs/ear"], intervals: ["Intervals", "/labs/ear"], progressions: ["Progressions", "/labs/ear"],
   degrees: ["Scale degrees", "/labs/ear"], keys: ["Major or minor", "/labs/ear"], "mix-eq": ["EQ bands", "/labs/ear"],
-  "mix-comp": ["Compression", "/labs/ear"], "mix-side": ["Sidechain", "/labs/ear"], match: ["Match the sound", "/labs/sound-design"],
+  "mix-comp": ["Compression", "/labs/ear"], "mix-side": ["Sidechain", "/labs/ear"], match: ["Match the sound", "/labs/sound-design"], "synth-knob": ["Which knob moved", "/labs/ear#sound-ears"], "synth-fx": ["Which effect", "/labs/ear#sound-ears"],
 }
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const skillName = (k: string) => {

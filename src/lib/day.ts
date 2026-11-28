@@ -12,8 +12,8 @@ export const PLAN_MIN: Record<string, number> = { mon: 60, mid: 60, fri: 60, wkn
 
 export interface PlanItem { id: string; text: string; title?: string; min: number; link?: DayLink; tag?: "For you" | "In Live" | "From your retro" }
 
-const EAR_NAMES: Record<string, string> = { chords: "Chord quality", intervals: "Intervals", progressions: "Chord progressions", degrees: "Scale degrees", keys: "Major or minor", rhythm: "Rhythm dictation", "mix-eq": "Which band is boosted", "mix-comp": "Compressed or not", "mix-side": "Sidechained or not" }
-const EAR_LINK = (quiz: string) => (quiz.startsWith("mix-") ? "/labs/mixing" : `/labs/ear?quiz=${quiz}`)
+const EAR_NAMES: Record<string, string> = { chords: "Chord quality", intervals: "Intervals", progressions: "Chord progressions", degrees: "Scale degrees", keys: "Major or minor", rhythm: "Rhythm dictation", "mix-eq": "Which band is boosted", "mix-comp": "Compressed or not", "mix-side": "Sidechained or not", "synth-knob": "Which knob moved", "synth-fx": "Which effect" }
+const EAR_LINK = (quiz: string) => (quiz.startsWith("mix-") ? "/labs/mixing" : quiz.startsWith("synth-") ? "/labs/ear#sound-ears" : `/labs/ear?quiz=${quiz}`)
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)
 
 /**
