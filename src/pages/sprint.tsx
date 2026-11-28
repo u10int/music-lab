@@ -22,7 +22,7 @@ import { currentWeek, fmtDay, isoOf, minutesByDay, todayISO, update, useProgress
 import { cn } from "@/lib/utils"
 
 const LAB: Record<string, [string, () => React.ReactNode]> = {
-  s1: ["The Push drum layout and starter patterns", () => <div className="space-y-10"><DrumLayouts /><DrumPatterns /></div>],
+  s1: ["The Push drum layout and starter patterns", () => <div className="space-y-10"><DrumLayouts /><DrumPatterns families={["wave", "phonk", "driftwave"]} /><p className="text-sm">These are the wave and phonk patterns this sprint works on. <Link to="/labs/drums" className="underline">All 120 patterns</Link> are on the drums page.</p></div>],
   s2: ["Scales and chords on the grid", () => <ScalesLab />],
   s3: ["Synth playground", () => <div className="space-y-4"><SynthLab /><p className="text-sm">Want to hear the sounds for your genres? <Link to="/labs/sound-design" className="underline">Play the genre sounds</Link>.</p></div>],
   s4: ["How Slice mode maps a loop to pads", () => <SliceLab />],

@@ -63,6 +63,18 @@ export const FAMILIES = [
 export function normalizeFamily(f: string): Family | "all" {
   return FAMILIES.some(([x]) => x === f) ? (f as Family | "all") : "all"
 }
+/** The genres this plan is built around, shown first and used as the default filter. */
+export const MY_FAMILIES: Family[] = ["wave", "driftwave", "hardwave", "phonk", "prog", "odesza"]
+/** A genre filter: one genre, your genres, or everything. */
+export type GenreSel = Family | "all" | "mine"
+export function normalizeSel(f: string): GenreSel {
+  return f === "mine" ? "mine" : normalizeFamily(f)
+}
+/** Whether an item in these genres passes the filter. */
+export function inGenre(sel: GenreSel, fams: Family | Family[]) {
+  const list = Array.isArray(fams) ? fams : [fams]
+  return sel === "all" || (sel === "mine" ? list.some((f) => MY_FAMILIES.includes(f)) : list.includes(sel))
+}
 /** Filter options for the genres that have at least one item. */
 export function familyOptions(has: (f: Family) => boolean): [Family | "all", string][] {
   return FAMILIES.filter(([f]) => f === "all" || has(f)).map(([f, l]) => [f, l])

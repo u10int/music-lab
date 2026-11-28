@@ -77,7 +77,7 @@ export function EarLab() {
       <Block title="Your ear track" description="Accuracy per drill over the last two weeks. Each sprint leans on one drill, listed first."><EarTrack focus={EAR_TRACK[SPRINTS[sprintForWeek(currentWeek(p).week)].id]?.quiz} /></Block>
       <Block title="Rhythm dictation" description="Hear a one-bar beat, rebuild it on the grid, and check it hit by hit."><div id="rhythm" className="scroll-mt-6"><RhythmDictation /></div></Block>
       <Block title="Notes and chords" description="Chord qualities, intervals, progressions, scale degrees and keys."><EarTraining /></Block>
-      <Block title="Mixing ears" description="Hear EQ, compression and sidechain the way you will in your own mixes."><MixEar /></Block>
+      <Block title="Mixing ears" description="Hear EQ, compression and sidechain the way you will in your own mixes."><div id="mixing-ears" className="scroll-mt-6"><MixEar /></div></Block>
       <Block title="Sound design ears" description="Hear what one synth control or one effect does, so you know which knob to reach for."><div id="sound-ears" className="scroll-mt-6"><SoundEar /></div></Block>
     </div>
   )
@@ -147,7 +147,7 @@ export function MixingLab() {
       <Block title="Fix the mix" description="A loop with a broken mix. Fix the levels, low cuts and sidechain by ear, then check it against the target."><div id="fix-mix" className="scroll-mt-6"><FixMix /></div></Block>
       <Block title="Instrument ranges" description="Where each part’s notes are written, and where its energy sits in the spectrum."><FrequencyMap /></Block>
       <Block title="Sidechain: the kick ducks the bass"><SidechainLab /></Block>
-      <Block title="Train your mixing ears" description="Guess the boosted EQ band, and spot compression and sidechain by ear."><MixEar /></Block>
+      <p className="text-sm">Train your ears for EQ, compression and sidechain in <Link to="/labs/ear#mixing-ears" className="underline underline-offset-2">Ear training’s mixing drills</Link>.</p>
       <More to="/instruments?tab=effects">the effects guide</More>
     </div>
   )

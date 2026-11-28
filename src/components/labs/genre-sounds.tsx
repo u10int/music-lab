@@ -11,7 +11,7 @@ import { mtof } from "@/audio/engine"
 import { useKey } from "@/components/key-picker"
 import { Caption } from "@/components/page"
 import { PlayButton } from "@/components/play-button"
-import { Seg, TabSwitch } from "@/components/seg"
+import { TabSwitch } from "@/components/seg"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -22,7 +22,8 @@ import { FX } from "@/data/guide"
 import { SYNTH_STEPS } from "@/data/synths"
 import { GENRE_SOUNDS, type GenreSound } from "@/data/genre-sounds"
 import { SCALES } from "@/data/labs"
-import { familyOptions, normalizeFamily, PATTERNS, type Family } from "@/data/patterns"
+import { inGenre, normalizeSel, PATTERNS, type GenreSel } from "@/data/patterns"
+import { GenreFilter } from "@/components/genre-filter"
 import { usePref } from "@/lib/store"
 import { cn, slug } from "@/lib/utils"
 
@@ -195,18 +196,17 @@ export function SoundCard({ s }: { s: GenreSound }) {
 }
 
 export function GenreSounds() {
-  const [storedFam, setFam] = usePref<Family | "all">("genre-sound-family", "wave")
-  const fam = normalizeFamily(storedFam)
+  const [storedFam, setFam] = usePref<GenreSel>("genre-sound-genre", "mine")
+  const fam = normalizeSel(storedFam)
   const { hash } = useLocation()
   useEffect(() => {
     const target = hash.startsWith("#sound-") && GENRE_SOUNDS.find((x) => "#sound-" + x.id === hash)
-    if (target && fam !== "all" && target.family !== fam) setFam("all")
+    if (target && !inGenre(fam, target.family)) setFam("all")
   }, [hash, fam, setFam])
-  const list = GENRE_SOUNDS.filter((s) => fam === "all" || s.family === fam)
-  const families = familyOptions((g) => GENRE_SOUNDS.some((s) => s.family === g))
+  const list = GENRE_SOUNDS.filter((s) => inGenre(fam, s.family))
   return (
     <div className="space-y-4">
-      <Seg label="Genre" value={fam} onChange={setFam} options={families} />
+      <GenreFilter id="sound-genre" value={fam} onChange={setFam} has={(g) => GENRE_SOUNDS.filter((s) => s.family === g).length} />
       <Caption>Each card plays a two-bar phrase in your key, over the matching drum pattern. Turn the knobs while it loops to hear what each control does, then open “How to make it in Live” for the instrument and effects.</Caption>
       <div className="grid gap-4 lg:grid-cols-2">{list.map((s) => <SoundCard key={s.id} s={s} />)}</div>
     </div>

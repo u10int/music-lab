@@ -4,8 +4,8 @@ import { drum, KIND_OF } from "@/audio/engine"
 import { toggle } from "@/audio/playback"
 import { Caption } from "@/components/page"
 import { PlayButton } from "@/components/play-button"
-import { Seg } from "@/components/seg"
-import { familyOptions, normalizeFamily, PATTERNS, type Family, type Pattern } from "@/data/patterns"
+import { inGenre, normalizeSel, PATTERNS, type Family, type GenreSel, type Pattern } from "@/data/patterns"
+import { GenreFilter } from "@/components/genre-filter"
 import { usePref } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -71,20 +71,19 @@ export function PatternView({ p }: { p: Pattern }) {
   )
 }
 
-export function DrumPatterns({ only }: { only?: Family }) {
-  const [storedFam, setFam] = usePref<Family | "all">("pattern-family", "all")
-  const fam = normalizeFamily(storedFam)
+export function DrumPatterns({ only, families }: { only?: Family; families?: Family[] }) {
+  const [stored, setFam] = usePref<GenreSel>("pattern-genre", "mine")
+  const fam = normalizeSel(stored)
   const { hash } = useLocation()
   useEffect(() => {
     const id = hash.startsWith("#pat-") ? hash.slice(5) : null
     const p = id && PATTERNS.find((x) => x.id === id)
-    if (p && fam !== "all" && p.family !== fam) setFam("all")
+    if (p && !inGenre(fam, p.family)) setFam("all")
   }, [hash])
-  const f = only ?? fam
-  const list = PATTERNS.filter((p) => f === "all" || p.family === f)
+  const list = PATTERNS.filter((p) => (only ? p.family === only : families ? families.includes(p.family) : inGenre(fam, p.family)))
   return (
     <div className="space-y-4">
-      {!only && <Seg label="Genre" value={fam} onChange={setFam} options={familyOptions((g) => PATTERNS.some((p) => p.family === g))} />}
+      {!only && !families && <GenreFilter id="pattern-genre" value={fam} onChange={setFam} has={(g) => PATTERNS.filter((p) => p.family === g).length} />}
       <Caption>Solid squares are the main hits, light ones are quiet ghost notes. Load any of these into the step sequencer to edit it and export MIDI.</Caption>
       <div className="grid gap-4 lg:grid-cols-2">{list.map((p) => <PatternView key={p.id} p={p} />)}</div>
     </div>

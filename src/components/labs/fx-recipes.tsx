@@ -9,7 +9,7 @@ import { InstLink } from "@/components/guide/links"
 import { useKey } from "@/components/key-picker"
 import { Caption } from "@/components/page"
 import { PlayButton } from "@/components/play-button"
-import { Seg, TabSwitch } from "@/components/seg"
+import { TabSwitch } from "@/components/seg"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -19,7 +19,8 @@ import { Switch } from "@/components/ui/switch"
 import { FX } from "@/data/guide"
 import { barsOf, FX_KINDS, FX_RECIPES, type FxKind, type FxRecipe } from "@/data/fx-recipes"
 import { SCALES } from "@/data/labs"
-import { FAMILIES, familyOptions, normalizeFamily, PATTERNS, type Family } from "@/data/patterns"
+import { FAMILIES, inGenre, normalizeSel, PATTERNS, type Family, type GenreSel } from "@/data/patterns"
+import { GenreFilter } from "@/components/genre-filter"
 import { usePref } from "@/lib/store"
 import { cn, slug } from "@/lib/utils"
 
@@ -179,9 +180,9 @@ const KIND_HELP: Record<FxKind, string> = {
 /** All effect recipes, by kind and genre. */
 export function FxLibrary({ only }: { only?: Family }) {
   const [storedKind, setKind] = usePref<FxKind>("fx-kind", "Atmosphere")
-  const [storedFam, setFam] = usePref<Family | "all">("fx-family", "all")
-  const fam = only ?? normalizeFamily(storedFam)
-  const inFam = (r: FxRecipe) => fam === "all" || r.families.includes(fam)
+  const [storedFam, setFam] = usePref<GenreSel>("fx-genre", "mine")
+  const fam: GenreSel = only ?? normalizeSel(storedFam)
+  const inFam = (r: FxRecipe) => inGenre(fam, r.families)
   // Only offer kinds this genre has; fall back to the first one that has recipes.
   const kinds = FX_KINDS.filter((k) => FX_RECIPES.some((r) => r.kind === k && inFam(r)))
   const kind = kinds.includes(storedKind) ? storedKind : kinds[0] ?? storedKind
@@ -191,7 +192,7 @@ export function FxLibrary({ only }: { only?: Family }) {
     const target = hash.startsWith("#fx-") && FX_RECIPES.find((x) => "#fx-" + x.id === hash)
     if (!target) return
     if (target.kind !== kind) setKind(target.kind)
-    if (!only && fam !== "all" && !target.families.includes(fam)) setFam("all")
+    if (!only && !inGenre(fam, target.families)) setFam("all")
     const raf = requestAnimationFrame(() => {
       const el = document.getElementById("fx-" + target.id)
       if (!el) return
@@ -201,13 +202,12 @@ export function FxLibrary({ only }: { only?: Family }) {
     return () => cancelAnimationFrame(raf)
   }, [hash, kind, fam, only, setKind, setFam])
   const list = FX_RECIPES.filter((r) => r.kind === kind && inFam(r))
-  const families = familyOptions((g) => FX_RECIPES.some((r) => r.families.includes(g)))
   return (
     <div className="space-y-4">
       <TabSwitch label="Kind of effect" value={kind} onChange={setKind} options={kinds.map((k) => [k, `${k === "Atmosphere" ? "Atmospheres" : k === "Transition" ? "Transitions" : "Vocal effects"} ${FX_RECIPES.filter((r) => r.kind === k && inFam(r)).length}`] as [FxKind, string])} />
-      {!only && <Seg label="Genre" value={fam} onChange={setFam} options={families} />}
+      {!only && <GenreFilter id="fx-genre" value={fam} onChange={setFam} has={(g) => FX_RECIPES.filter((r) => r.families.includes(g)).length} />}
       <Caption className="max-w-3xl">{KIND_HELP[kind]}</Caption>
-      <div className="grid gap-4 lg:grid-cols-2">{list.map((r) => <FxCard key={r.id} r={r} family={only ?? (fam === "all" ? undefined : fam)} />)}</div>
+      <div className="grid gap-4 lg:grid-cols-2">{list.map((r) => <FxCard key={r.id} r={r} family={only ?? (fam === "all" || fam === "mine" ? undefined : fam)} />)}</div>
     </div>
   )
 }
