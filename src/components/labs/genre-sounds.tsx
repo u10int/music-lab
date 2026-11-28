@@ -201,7 +201,7 @@ export function GenreSounds() {
   const { hash } = useLocation()
   useEffect(() => {
     const target = hash.startsWith("#sound-") && GENRE_SOUNDS.find((x) => "#sound-" + x.id === hash)
-    if (target && !inGenre(fam, target.family)) setFam("all")
+    if (target && !inGenre(fam, target.family)) setFam(target.family)
   }, [hash, fam, setFam])
   const list = GENRE_SOUNDS.filter((s) => inGenre(fam, s.family))
   return (

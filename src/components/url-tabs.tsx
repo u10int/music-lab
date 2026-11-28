@@ -4,10 +4,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { stop } from "@/audio/playback"
 
 /** Tabs whose selection lives in ?tab=, so links can open a specific tab and anchor. */
-export function UrlTabs({ tabs, label }: { tabs: [string, string, ReactNode][]; label: string }) {
+/**
+ * `anchors` maps the start of an anchor id to the tab that holds it, so an old link
+ * like #sound-wave-pad (with no ?tab=) still opens the right tab.
+ */
+export function UrlTabs({ tabs, label, anchors = [] }: { tabs: [string, string, ReactNode][]; label: string; anchors?: [string, string][] }) {
   const [params, setParams] = useSearchParams()
   const { hash } = useLocation()
-  const tab = tabs.some((t) => t[0] === params.get("tab")) ? params.get("tab")! : tabs[0][0]
+  const fromHash = hash ? anchors.find(([pre]) => decodeURIComponent(hash.slice(1)).startsWith(pre))?.[1] : undefined
+  const tab = tabs.some((t) => t[0] === params.get("tab")) ? params.get("tab")! : fromHash && tabs.some((t) => t[0] === fromHash) ? fromHash : tabs[0][0]
 
   // On narrow screens the tab row scrolls; keep the active tab in view.
   const listRef = useRef<HTMLDivElement>(null)

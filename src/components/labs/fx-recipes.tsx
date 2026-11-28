@@ -192,7 +192,7 @@ export function FxLibrary({ only }: { only?: Family }) {
     const target = hash.startsWith("#fx-") && FX_RECIPES.find((x) => "#fx-" + x.id === hash)
     if (!target) return
     if (target.kind !== kind) setKind(target.kind)
-    if (!only && !inGenre(fam, target.families)) setFam("all")
+    if (!only && !inGenre(fam, target.families)) setFam(target.families[0] ?? "all")
     const raf = requestAnimationFrame(() => {
       const el = document.getElementById("fx-" + target.id)
       if (!el) return

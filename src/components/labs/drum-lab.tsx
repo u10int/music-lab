@@ -78,7 +78,7 @@ export function DrumPatterns({ only, families }: { only?: Family; families?: Fam
   useEffect(() => {
     const id = hash.startsWith("#pat-") ? hash.slice(5) : null
     const p = id && PATTERNS.find((x) => x.id === id)
-    if (p && !inGenre(fam, p.family)) setFam("all")
+    if (p && !inGenre(fam, p.family)) setFam(p.family)
   }, [hash])
   const list = PATTERNS.filter((p) => (only ? p.family === only : families ? families.includes(p.family) : inGenre(fam, p.family)))
   return (

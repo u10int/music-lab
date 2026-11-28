@@ -4,18 +4,14 @@ import { drum, mtof } from "@/audio/engine"
 import { fxChain, voice, type Patch } from "@/audio/patch"
 import { toggle } from "@/audio/playback"
 import { useKey } from "@/components/key-picker"
-import { SoundCard } from "@/components/labs/genre-sounds"
 import { Caption } from "@/components/page"
 import { PlayButton } from "@/components/play-button"
-import { Seg, TabSwitch } from "@/components/seg"
+import { TabSwitch } from "@/components/seg"
 import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
-import { GENRE_SOUNDS } from "@/data/genre-sounds"
 import { SCALES } from "@/data/labs"
-import { familyOptions, normalizeFamily, type Family } from "@/data/patterns"
-import { CONCEPTS, SYNTH_STEPS, SYNTHS, type Concept, type SynthId } from "@/data/synths"
+import { CONCEPTS, SYNTHS, type Concept, type SynthId } from "@/data/synths"
 import { usePref } from "@/lib/store"
-import { cn } from "@/lib/utils"
 
 /* ---------- How a synth works ---------- */
 
@@ -226,18 +222,3 @@ export function SynthGuides() {
   )
 }
 
-/* ---------- Synth sounds with builds for every synth ---------- */
-
-export function SynthSounds() {
-  const [stored, setFam] = usePref<Family | "all">("synth-sound-family", "all")
-  const fam = normalizeFamily(stored)
-  const all = GENRE_SOUNDS.filter((s) => SYNTH_STEPS[s.id])
-  const list = all.filter((s) => fam === "all" || s.family === fam)
-  return (
-    <div className="space-y-4">
-      <Seg label="Genre" value={fam} onChange={setFam} options={familyOptions((g) => all.some((s) => s.family === g))} />
-      <Caption className="max-w-3xl">Each sound plays in your key over its drums. Open “How to make it” and pick Live, Massive or Spire for a step-by-step build in that synth. Your choice is remembered on every card.</Caption>
-      <div className={cn("grid gap-4 lg:grid-cols-2")}>{list.map((s) => <SoundCard key={s.id} s={s} />)}</div>
-    </div>
-  )
-}

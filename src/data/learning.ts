@@ -134,10 +134,10 @@ export const CHALLENGES: Challenge[] = [
   { title: "Init to finished", brief: "From an init Drift, make a bass that fits your Sprint 2 sketch.", rules: ["10-minute limit for the sound", "Then 10 minutes to write the line"], minutes: 25, ref: L("/labs/sound-design", "Sound design") },
   { title: "Flip it", brief: "Turn one 2-second sample into a full 8-bar loop.", rules: ["Only slices of that sample, plus drums", "At least one reversed slice"], minutes: 35, ref: L("/labs/sampler", "Sampler") },
   { title: "Resample everything", brief: "Resample your loop three times, mangling it more each time, and build a breakdown from the result.", rules: ["Each pass gets a new effect", "Keep the best 4 bars"], minutes: 35 },
-  { title: "One-take arrangement", brief: "Perform a 2-minute arrangement in one take from Session scenes.", rules: ["No editing afterwards", "At least four scene changes"], minutes: 30, ref: L("/labs/arrangement", "Arrangement map") },
+  { title: "One-take arrangement", brief: "Perform a 2-minute arrangement in one take from Session scenes.", rules: ["No editing afterwards", "At least four scene changes"], minutes: 30, ref: L("/planner?tab=examples", "Arrangement map") },
   { title: "The 8-bar transition", brief: "Make the best 8 bars of build-up you can into one drop.", rules: ["Use at least two tension tools", "One beat of silence before the drop"], minutes: 30 },
   { title: "Mono mix", brief: "Mix your drop in mono until everything is clear, then switch back to stereo.", rules: ["Levels and EQ only", "No new plugins"], minutes: 30, ref: L("/labs/mixing", "Mixing") },
-  { title: "Two-minute share", brief: "Export the best 2 minutes you made in these 12 weeks and send it to someone.", rules: ["WAV and MP3", "Write one sentence about it"], minutes: 30, ref: L("/exports", "Exports") },
+  { title: "Two-minute share", brief: "Export the best 2 minutes you made in these 12 weeks and send it to someone.", rules: ["WAV and MP3", "Write one sentence about it"], minutes: 30, ref: L("/progress?tab=exports", "Exports") },
 ]
 
 /** What to listen for on each sprint's Friday reference day. */
@@ -156,7 +156,7 @@ export const STUCK: Record<string, { mistakes: string[]; help: DayLink[] }> = {
   s2: { mistakes: ["Starting chords from a different root than the bass", "Leaving Push in Chromatic and hitting wrong notes", "Writing hooks that are too busy; fewer notes are stronger"], help: [L("https://learningmusic.ableton.com", "Learning Music"), L("/labs/theory?tab=chords", "Chords in a key"), L("https://www.ableton.com/en/push/manual/", "Push 3 manual")] },
   s3: { mistakes: ["Turning many knobs at once and losing track of what changed", "Too much resonance, which turns harsh", "Judging a sound alone instead of in the mix"], help: [L("https://learningsynths.ableton.com", "Learning Synths"), L("/instruments?tab=modulation", "Envelopes and LFOs"), L(M + "live-instrument-reference/", "Instrument reference")] },
   s4: { mistakes: ["The sample isn't warped, so it drifts", "Too many slices: 8 good ones beat 32 random ones", "Forgetting to set the sample's key against your Set"], help: [L(M + "audio-clips-tempo-and-warping/", "Warping in the manual"), L("/labs/sampler", "Sampler"), L("https://help.ableton.com/hc/en-us/articles/209072629-Warping-in-Simpler", "Warping in Simpler")] },
-  s5: { mistakes: ["Sections that aren't multiples of 8 bars", "Adding instead of subtracting: breakdowns need contrast", "Automation everywhere instead of three strong moves"], help: [L("/labs/arrangement", "Arrangement map"), L(M + "arrangement-view/", "Arrangement view"), L(M + "automation-and-editing-envelopes/", "Automation")] },
+  s5: { mistakes: ["Sections that aren't multiples of 8 bars", "Adding instead of subtracting: breakdowns need contrast", "Automation everywhere instead of three strong moves"], help: [L("/planner?tab=examples", "Arrangement map"), L(M + "arrangement-view/", "Arrangement view"), L(M + "automation-and-editing-envelopes/", "Automation")] },
   s6: { mistakes: ["Mixing too loud: your ears tire and everything sounds fine", "Boosting before cutting", "Comparing to a reference that's louder than your mix"], help: [L("/labs/mixing", "Mixing tools"), L(M + "mixing/", "Mixing in the manual"), L(M + "live-audio-effect-reference/", "Effect reference")] },
 }
 

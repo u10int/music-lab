@@ -53,7 +53,7 @@ export function Dashboard() {
   return (
     <div className="space-y-10">
       <PageHeader
-        title="Dashboard"
+        title="This sprint"
         actions={
           <div className="grid gap-1.5">
             <Label htmlFor="start">Start date</Label>
@@ -106,11 +106,11 @@ export function Dashboard() {
         <Stat label="Overall" value={`${Math.round((done / TOTAL) * 100)}%`} sub={`${done} of ${TOTAL} skills and deliverables`}>
           <Progress value={(done / TOTAL) * 100} aria-hidden="true" className="h-1.5" />
         </Stat>
-        <Stat label="Practice this week" value={fmtMinutes(week)} sub={`Goal ${fmtMinutes(WEEKLY_GOAL_MIN)}`} to="/practice">
+        <Stat label="Practice this week" value={fmtMinutes(week)} sub={`Goal ${fmtMinutes(WEEKLY_GOAL_MIN)}`} to="/progress?tab=log">
           <Progress value={Math.min(100, (week / WEEKLY_GOAL_MIN) * 100)} aria-hidden="true" className="h-1.5 [&>div]:bg-[var(--s3)]" />
         </Stat>
-        <Stat label="Streak" value={`${current} ${current === 1 ? "day" : "days"}`} sub={longest > current ? `Longest ${longest} days` : current ? "Your longest yet" : "Practice today to start one"} to="/practice" />
-        <Stat label="Weeks with an export" value={`${exportWeeks.size} of 12`} to="/exports">
+        <Stat label="Streak" value={`${current} ${current === 1 ? "day" : "days"}`} sub={longest > current ? `Longest ${longest} days` : current ? "Your longest yet" : "Practice today to start one"} to="/progress?tab=log" />
+        <Stat label="Weeks with an export" value={`${exportWeeks.size} of 12`} to="/progress?tab=exports">
           <div className="grid grid-cols-12 gap-1" aria-hidden="true">
             {Array.from({ length: 12 }, (_, i) => (
               <span key={i} className={cn("h-2 rounded-full", exportWeeks.has(i + 1) ? "bg-foreground" : i + 1 === cur.week ? "bg-[color-mix(in_oklab,var(--foreground)_30%,transparent)]" : "bg-[color-mix(in_oklab,var(--foreground)_10%,transparent)]")} />
@@ -123,7 +123,7 @@ export function Dashboard() {
         <section aria-labelledby="heat-h" className="space-y-4 rounded-xl border bg-card p-5">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="heat-h" className="font-sans font-semibold">Practice</h2>
-            <Link to="/practice" className="text-sm underline">Practice log</Link>
+            <Link to="/progress?tab=log" className="text-sm underline">Practice log</Link>
           </div>
           <PracticeHeatmap p={p} weeks={16} />
         </section>

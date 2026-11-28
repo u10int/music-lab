@@ -100,7 +100,7 @@ export const ARTISTS: ArtistSheet[] = [
     tryIt: [
       { text: "The 30-minute rule: set a timer, open one Wavetable instance and build a single pluck. If it isn't exciting by the alarm, save it and start another.", link: { to: "/labs/sound-design#sound-prog-pluck", label: "Progressive pluck" } },
       { text: "Record 10 minutes of percussion on your phone (taps, shakers, keys, a pen on a mug), drag it into Live and slice the best hits into a Drum Rack.", link: { to: "/labs/sampler", label: "Sampler" } },
-      { text: "One hook: in your sketch, pick the one part that's the hook and mute or thin out anything that competes with it in the same register.", link: { to: "/labs/arrangement", label: "Arrangement" } },
+      { text: "One hook: in your sketch, pick the one part that's the hook and mute or thin out anything that competes with it in the same register.", link: { to: "/planner?tab=examples", label: "Arrangement" } },
     ],
     listen: [
       { track: "Fingerprint", why: "The single the This Never Happened label launched with." },

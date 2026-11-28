@@ -30,7 +30,7 @@ const L = (to: string, label: string): DayLink => ({ to, label })
 
 // Warm-ups that come back across sprints, so earlier skills stay fresh.
 const W = {
-  timing: (bpm = 140): Drill => ({ text: `Two minutes on the timing trainer at ${bpm} BPM: tap quarter notes, then eighths, and watch how early or late you land`, min: 3, link: L("/labs/timing", "Timing trainer") }),
+  timing: (bpm = 140): Drill => ({ text: `Two minutes on the timing trainer at ${bpm} BPM: tap quarter notes, then eighths, and watch how early or late you land`, min: 3, link: L("/labs/drums?tab=timing", "Timing trainer") }),
   cards: (deck: string): Drill => ({ text: `Flashcards: ${deck}. Say each answer before you flip`, min: 5, link: L("/flashcards", "Flashcards") }),
   beat: (what: string): Drill => ({ text: `From a blank clip on Push, program ${what} in under 4 minutes, then delete it. Sprint 1 speed, kept sharp`, min: 5 }),
   chords: (key: string, q: string): Drill => ({ text: `Play i–VI–III–VII in ${key} on the grid as triad shapes, eyes off the screen. Sprint 2 hands, kept warm`, min: 5, link: L(`/labs/theory?tab=chords&${q}`, `Chords in ${key}`) }),
@@ -113,7 +113,7 @@ export const DAY_PLANS: Record<string, DayPlan> = {
       { title: "Write the fill", detail: "Page to bar 8 in the step sequencer. Over the last 4–8 steps, add a snare or tom roll with velocity rising toward the end.", min: 30, link: L("/labs/sequencer?pattern=wave-rolls", "Roll ideas") },
       { title: "Play a take and capture it", detail: "With the loop playing, play along on the pads with Repeat for 8 bars without recording. When a take feels good, press Capture to keep it.", min: 30 },
       { title: "Listen like a stranger", detail: "In Session mode, launch the clip and listen five times without touching anything. Fix the one thing that bugs you most.", min: 25 },
-      { title: "Export and log it", detail: "Export 30 seconds and add it to Exports with the BPM and one sentence about it.", min: 10, link: L("/exports", "Exports") },
+      { title: "Export and log it", detail: "Export 30 seconds and add it to Exports with the BPM and one sentence about it.", min: 10, link: L("/progress?tab=exports", "Exports") },
     ],
     check: ["8 bars loop with no seam", "Bar 8 tells you the loop is about to restart", "You didn't touch the mouse except to export", "It's logged in Exports"],
     tip: "If the fill sounds busy, delete half of it. A fill is a signal, not a solo.",
@@ -295,7 +295,7 @@ export const DAY_PLANS: Record<string, DayPlan> = {
       { title: "Scene 3: the peak", detail: "Everything in: full drums, bass with passing notes, the brightest hook.", min: 35 },
       { title: "Scene 4: the comedown", detail: "Strip back to chords and one element, or a new progression for contrast.", min: 30 },
       { title: "Run the four scenes", detail: "Launch 1 → 2 → 3 → 4, 8 bars each. Adjust clip lengths so each change lands on a bar line.", min: 25 },
-      { title: "Record and export", detail: "Record the run into Arrangement and export 30 seconds. Log it in Exports.", min: 30, link: L("/exports", "Exports") },
+      { title: "Record and export", detail: "Record the run into Arrangement and export 30 seconds. Log it in Exports.", min: 30, link: L("/progress?tab=exports", "Exports") },
       { title: "Ship the sprint", detail: "Mark the Sprint 2 deliverable shipped.", min: 10, link: L("/sprints/2", "Sprint 2") },
     ],
     check: ["Four scenes, each with drums, bass, chords and a lead", "The order tells a small story", "Exported and logged"],
@@ -530,7 +530,7 @@ export const DAY_PLANS: Record<string, DayPlan> = {
     outcome: "A bar-by-bar map of a progressive house reference: what enters and leaves, and where.",
     warmup: [W.chords("{key}", "{kq}"), W.beat("a progressive house beat at 122 BPM")],
     steps: [
-      { title: "See a template", detail: "Play the progressive house arrangement and watch parts enter and leave by section.", min: 10, link: L("/labs/arrangement", "Arrangement map") },
+      { title: "See a template", detail: "Play the progressive house arrangement and watch parts enter and leave by section.", min: 10, link: L("/planner?tab=examples", "Arrangement map") },
       { title: "Pick your reference", detail: "Choose a 120–124 BPM progressive house track you'd love to make.", min: 5, link: L("/genres/prog", "Progressive house") },
       { title: "Map it", detail: "Listen with a timer. At every 8- or 16-bar boundary, write what enters or leaves.", min: 20, link: L("/notebook", "Reference notebook") },
       { title: "Plan yours", detail: "Copy the reference's section lengths into the track planner.", min: 10, link: L("/planner", "Track planner") },
@@ -676,7 +676,7 @@ export const DAY_PLANS: Record<string, DayPlan> = {
       { title: "Levels and pan", detail: "Rebalance with fresh ears.", min: 30 },
       { title: "EQ", detail: "Fix Friday's top differences with EQ.", min: 40 },
       { title: "Compression and space", detail: "Sidechain, bus glue, and reverb and delay sends.", min: 40 },
-      { title: "Bounce a version", detail: "Export a mix and listen away from the computer.", min: 25, link: L("/exports", "Exports") },
+      { title: "Bounce a version", detail: "Export a mix and listen away from the computer.", min: 25, link: L("/progress?tab=exports", "Exports") },
     ],
     check: ["Every track has been touched in each stage", "A mix version is exported"],
     skills: [0, 1, 2, 3],
@@ -727,7 +727,7 @@ export const DAY_PLANS: Record<string, DayPlan> = {
       { title: "Final listen", detail: "One last listen, start to finish. Change nothing unless it's broken.", min: 20 },
       { title: "Export", detail: "WAV at 24-bit for keeping, MP3 at 320 kbps for sharing.", min: 15 },
       { title: "Share it", detail: "Send it to one person whose opinion you trust.", min: 10 },
-      { title: "Look back", detail: "Do your weekly review, and look at how far you've come since Sprint 1.", min: 30, link: L("/review", "Weekly review") },
+      { title: "Look back", detail: "Do your weekly review, and look at how far you've come since Sprint 1.", min: 30, link: L("/progress?tab=review", "Weekly review") },
       { title: "Ship it", detail: "Mark Sprint 6 shipped.", min: 5, link: L("/sprints/6", "Sprint 6") },
     ],
     check: ["Exported as WAV and MP3", "Someone else has heard it", "Sprint 6 shipped"],

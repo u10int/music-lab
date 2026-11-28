@@ -1,10 +1,23 @@
-import type { ReactNode } from "react"
+import { createContext, useContext, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 /** Section heading style shared by Block and tools that lay out their own sections. */
 export const SECTION_TITLE = "font-sans text-heading font-medium"
 
+/** Set by pages that nest other pages in tabs: their headers become section headers. */
+export const InTab = createContext(false)
+
 export function PageHeader({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
+  const nested = useContext(InTab)
+  if (nested) return (
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="max-w-2xl space-y-1">
+        <h2 className={SECTION_TITLE}>{title}</h2>
+        {children && <div className="text-muted-foreground text-sm text-pretty">{children}</div>}
+      </div>
+      {actions}
+    </header>
+  )
   return (
     <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
       <div className="max-w-2xl space-y-3">

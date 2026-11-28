@@ -68,7 +68,7 @@ export const SKILL_GUIDES: Record<string, SkillGuide> = {
     check: "You can record a two-bar beat in one or two takes, with a Note Repeat hat roll, and it loops cleanly.",
     drill: "Use the timing trainer for five minutes before each session, then record one beat live.",
     tip: "Press and release Repeat quickly to latch it on, or hold it for momentary rolls while you play.",
-    links: [["Timing trainer", "/labs/timing"], ["Push: recording", "/push?tab=recording"], ["Note Repeat in the glossary", "/instruments?tab=glossary#gl-noterepeat"]],
+    links: [["Timing trainer", "/labs/drums?tab=timing"], ["Push: recording", "/push?tab=recording"], ["Note Repeat in the glossary", "/instruments?tab=glossary#gl-noterepeat"]],
   },
   "s1-3": {
     why: "Swing is the difference between a stiff loop and one that moves. Quantize lets you keep the feel while fixing sloppy hits. On Push, swing is applied when notes are quantized or played with Note Repeat, so you set the amount first, then quantize to hear it.",
@@ -351,7 +351,7 @@ export const SKILL_GUIDES: Record<string, SkillGuide> = {
     ],
     check: "You’ve recorded a full 2–3 minute take of your scenes into the Arrangement.",
     drill: "Do one take a day; keep the best.",
-    links: [["Arrangement map", "/labs/arrangement"], ["Track planner", "/planner"]],
+    links: [["Arrangement map", "/planner?tab=examples"], ["Track planner", "/planner"]],
   },
   "s5-1": {
     why: "Automation is what makes an arrangement evolve. Recording it with encoders keeps the moves musical.",
@@ -379,7 +379,7 @@ export const SKILL_GUIDES: Record<string, SkillGuide> = {
     ],
     check: "Your build has a riser, a drop-out and an impact, and the drop feels bigger than without them.",
     drill: "Make one new transition a day from noise, a reversed sound or a resampled loop.",
-    links: [["Arrangement map", "/labs/arrangement"], ["Reference notebook", "/notebook"]],
+    links: [["Arrangement map", "/planner?tab=examples"], ["Reference notebook", "/notebook"]],
   },
   "s5-3": {
     why: "Listeners stay interested when something changes every 8 or 16 bars. Layering is how you get there without new ideas.",
@@ -480,6 +480,6 @@ export const SKILL_GUIDES: Record<string, SkillGuide> = {
     ],
     check: "You have a WAV and an MP3 of your track, and you’ve compared it with a reference at matched loudness.",
     drill: "A/B against the reference at every mix session.",
-    links: [["Reference notebook", "/notebook"], ["Weekly exports", "/exports"]],
+    links: [["Reference notebook", "/notebook"], ["Weekly exports", "/progress?tab=exports"]],
   },
 }

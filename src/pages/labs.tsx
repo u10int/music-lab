@@ -4,7 +4,6 @@ import { EarTrack, RhythmDictation } from "@/components/labs/rhythm-dictation"
 import { EAR_TRACK } from "@/data/learning"
 import { SPRINTS } from "@/data/sprints"
 import { currentWeek, sprintForWeek, useProgress } from "@/lib/store"
-import { ArrangementMap } from "@/components/labs/arrangement-map"
 import { DrumPatterns } from "@/components/labs/drum-lab"
 import { EarTraining } from "@/components/labs/ear-training"
 import { FrequencyMap, SidechainLab } from "@/components/labs/mix-lab"
@@ -14,8 +13,7 @@ import { SynthLab } from "@/components/labs/synth-lab"
 import { GenreSounds } from "@/components/labs/genre-sounds"
 import { PatchLibrary } from "@/components/labs/synth-patches"
 import { SYNTH_PATCHES } from "@/data/synth-patches"
-import { ConceptDemos, SignalFlow, SynthGuides, SynthSounds } from "@/components/labs/synth-school"
-import { SYNTH_STEPS } from "@/data/synths"
+import { ConceptDemos, SignalFlow, SynthGuides } from "@/components/labs/synth-school"
 import { FxLibrary } from "@/components/labs/fx-recipes"
 import { Rudiments } from "@/components/labs/rudiments"
 import { OdeszaDrums } from "@/components/labs/odesza-drums"
@@ -39,7 +37,6 @@ import { BorrowedChords, CircleOfFifths, FindKey, ModesExplorer } from "@/compon
 import { KeyPicker } from "@/components/key-picker"
 import { UrlTabs } from "@/components/url-tabs"
 import { Block, PageHeader } from "@/components/page"
-import { DrumLayouts, NoteRepeat } from "@/components/push/drum-layouts"
 import { PlayableGrid } from "@/components/push/notes-lab"
 
 const More = ({ to, children }: { to: string; children: React.ReactNode }) => (
@@ -86,59 +83,54 @@ export function EarLab() {
 export function SoundDesignLab() {
   return (
     <div className="space-y-10">
-      <PageHeader title="Sound design">Signature sounds from each genre you can play and tweak, recipes for atmospheres, transitions and vocal effects, a game to train your ear for synth controls, and a small synth with the same oscillator, filter and envelope as Drift to learn how the controls work.</PageHeader>
-      <Block title="Genre sounds" description={`${GENRE_SOUNDS.length} sounds across ${new Set(GENRE_SOUNDS.map((x) => x.family)).size} genres, from wave, phonk and hardwave to ODESZA-style, trance, dub techno and ambient.`}><GenreSounds /></Block>
-      <Block title="Atmospheres, transitions and vocal effects" description={`${FX_RECIPES.length} recipes for the sounds between the notes: crackle, rain and tape, risers, impacts and tape stops, and vocal chops, throws and formant shifts.`}><FxLibrary /></Block>
-      <Block title="Match the sound" description="Hear a sound, then find the knob settings that made it. The fastest way to learn what each control does."><MatchSound /></Block>
-      <Block title="Synth playground" description="Change a control, play it, and watch the shape change."><SynthLab /></Block>
-      <More to="/instruments?tab=modulation">the modulation guide</More>
+      <PageHeader title="Sound design">Genre sounds to play, tweak and rebuild in Live, Massive or Spire; effect recipes for atmospheres, transitions and vocals; general-purpose patches; and how synths work, with a playground to learn the controls.</PageHeader>
+      <UrlTabs label="Sound design sections" anchors={[["sound-", "sounds"], ["fx-", "effects"], ["patch-", "patches"]]} tabs={[
+        ["sounds", "Genre sounds", <Block key="sounds" title="Genre sounds" description={`${GENRE_SOUNDS.length} signature sounds. Each plays in your key over its drums; open “How to make it” for a build in Live, and for most, in Massive and Spire too.`}><GenreSounds /></Block>],
+        ["effects", "Effects", <Block key="effects" title="Atmospheres, transitions and vocal effects" description={`${FX_RECIPES.length} recipes for the sounds between the notes: crackle, rain and tape, risers, impacts and tape stops, and vocal chops, throws and formant shifts.`}><FxLibrary /></Block>],
+        ["patches", "Patch library", <Block key="patches" title="Patch library" description={`${SYNTH_PATCHES.length} general-purpose patches, from reese and acid basses to gated pads, bells, risers and textures, with starting settings for Wavetable, Drift, Massive and Spire.`}><PatchLibrary /></Block>],
+        ["basics", "Synth basics", (
+          <div key="basics" className="space-y-12">
+            <Block title="How a synth works" description="Every synth here follows the same path. Learn it once and any synth’s panel makes sense."><SignalFlow /></Block>
+            <Block title="The controls that matter" description="Eight ideas behind most electronic synth sounds, each with a live demo."><ConceptDemos /></Block>
+            <Block title="Synth playground" description="Change a control, play it, and watch the shape change."><SynthLab /></Block>
+            <Block title="Match the sound" description="Hear a sound, then find the knob settings that made it. The fastest way to learn what each control does."><MatchSound /></Block>
+            <More to="/labs/ear#sound-ears">ear training’s sound design drills</More>
+          </div>
+        )],
+        ["synths", "Your synths", <Block key="synths" title="Your synths" description="What each one is best at, how its panel is laid out, and for the plugins, how to use them well in Live and from Push."><SynthGuides /></Block>],
+      ]} />
     </div>
   )
 }
 
-export function SynthsLab() {
-  return (
-    <div className="space-y-10">
-      <PageHeader title="Synths">How synths work, the controls that shape trance, wave, driftwave and phonk sounds, and step-by-step builds in Live’s Wavetable and Drift and in Massive and Spire.</PageHeader>
-      <Block title="How a synth works" description="Every synth here follows the same path. Learn it once and any synth’s panel makes sense."><SignalFlow /></Block>
-      <Block title="The controls that matter" description="Eight ideas behind most electronic synth sounds, each with a live demo."><ConceptDemos /></Block>
-      <Block title="Your synths" description="What each one is best at, how its panel is laid out, and for the plugins, how to use them well in Live and from Push."><SynthGuides /></Block>
-      <Block title="Synth sounds to build" description={`${Object.keys(SYNTH_STEPS).length} sounds from trance, wave, driftwave, phonk, hardwave and more, each with a build for Live, Massive and Spire.`}><SynthSounds /></Block>
-      <Block title="Patch library" description={`${SYNTH_PATCHES.length} general-purpose patches, from reese and acid basses to gated pads, bells, risers and textures, with starting settings for Wavetable, Drift, Massive and Spire.`}><PatchLibrary /></Block>
-      <More to="/labs/sound-design">sound design, with the synth playground and every genre sound</More>
-    </div>
-  )
-}
 
 export function DrumsLab() {
   return (
     <div className="space-y-10">
-      <PageHeader title="Drums and sampling">Drum patterns from house to drum and bass, ODESZA-style drums and the rudiments behind them, the Push drum layouts, and how Simpler slices a loop onto pads.</PageHeader>
-      <Block title="Drum pattern library" description={`${PATTERNS.length} patterns across ${new Set(PATTERNS.map((x) => x.family)).size} genres, one or two bars of 16ths each. Play one, then program it on Push or load it into the step sequencer.`}><DrumPatterns /></Block>
-      <Block title="ODESZA-style drums and the rudiments behind them" description="Four drum moves this style leans on, each built from a rudiment. Hear the move in a groove, then learn the rudiment below.">
-        <OdeszaDrums />
-      </Block>
-      <div id="rudiments" className="scroll-mt-20">
-        <Block title="Rudiments" description="The sticking patterns drummers learn first: rolls, diddles, flams and drags, 12 of the Percussive Arts Society's 40. Each one shows which hand plays, which strokes are accents, and where it turns up in a track. Play along on Push to practise them.">
-          <Rudiments />
-        </Block>
-      </div>
-      <DrumLayouts />
-      <NoteRepeat />
-      <Block title="Slicing a loop"><SliceLab /></Block>
-      <More to="/labs/sampler">the sampler, where you can slice your own audio</More>
+      <PageHeader title="Drums and rhythm">Drum patterns for every genre, rudiments and the ODESZA-style moves built from them, a timing trainer for finger drumming, and how Simpler slices a loop onto pads.</PageHeader>
+      <UrlTabs label="Drums and rhythm sections" anchors={[["pat-", "patterns"], ["rudiments", "rudiments"]]} tabs={[
+        ["patterns", "Patterns", <Block key="patterns" title="Drum pattern library" description={`${PATTERNS.length} patterns across ${new Set(PATTERNS.map((x) => x.family)).size} genres, one or two bars of 16ths each. Play one, then program it on Push or load it into the step sequencer.`}><DrumPatterns /></Block>],
+        ["rudiments", "Rudiments", (
+          <div key="rudiments" className="space-y-12">
+            <Block title="ODESZA-style drums and the rudiments behind them" description="Four drum moves this style leans on, each built from a rudiment. Hear the move in a groove, then learn the rudiment below."><OdeszaDrums /></Block>
+            <div id="rudiments" className="scroll-mt-20">
+              <Block title="Rudiments" description="The sticking patterns drummers learn first: rolls, diddles, flams and drags, 12 of the Percussive Arts Society’s 40. Each one shows which hand plays, which strokes are accents, and where it turns up in a track. Play along on Push to practise them."><Rudiments /></Block>
+            </div>
+          </div>
+        )],
+        ["timing", "Timing", <Block key="timing" title="Timing trainer" description="Play along to a click on Push, a keyboard or your computer keys. Each hit shows how early or late it landed, so you can tighten up your finger drumming."><TimingTrainer /></Block>],
+        ["slicing", "Slicing", (
+          <div key="slicing" className="space-y-6">
+            <Block title="Slicing a loop" description="How Simpler’s Slice mode maps a loop onto pads."><SliceLab /></Block>
+            <More to="/labs/sampler">the sampler, where you can slice your own audio</More>
+          </div>
+        )],
+      ]} />
+      <More to="/push?tab=drums">the Push 3 guide: Drum Rack layouts and Note Repeat</More>
     </div>
   )
 }
 
-export function ArrangementLab() {
-  return (
-    <div className="space-y-10">
-      <PageHeader title="Arrangement">How tracks in each genre are laid out, and what enters and leaves in each section. Play it, change it, and turn it into your own track plan.</PageHeader>
-      <ArrangementMap />
-    </div>
-  )
-}
 
 export function MixingLab() {
   return (
@@ -180,14 +172,6 @@ export function SequencerLab() {
   )
 }
 
-export function TimingLab() {
-  return (
-    <div className="space-y-10">
-      <PageHeader title="Timing trainer">Play along to a click on Push, a keyboard or your computer keys. Each hit shows how early or late it landed, so you can tighten up your finger drumming.</PageHeader>
-      <TimingTrainer />
-    </div>
-  )
-}
 
 export function ProgressionLab() {
   return (

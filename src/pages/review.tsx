@@ -102,7 +102,7 @@ export function ReviewPage() {
         <div className="space-y-2.5 rounded-xl border bg-card p-5">
           <p className="text-muted-foreground text-sm">Exports</p>
           <p className="text-stat font-medium tabular-nums">{exports.length}</p>
-          <p className="text-muted-foreground text-sm">{exports.length ? exports.map((e) => e.note || "Untitled").join(", ") : <Link to="/exports" className="underline">Log an export</Link>}</p>
+          <p className="text-muted-foreground text-sm">{exports.length ? exports.map((e) => e.note || "Untitled").join(", ") : <Link to="/progress?tab=exports" className="underline">Log an export</Link>}</p>
         </div>
       </div>
 

@@ -151,20 +151,20 @@ function ArrangeArt() {
 const FEATURED: [string, string, string, () => React.ReactElement][] = [
   ["Loop builder", "/labs/loop-builder", "Pick a genre and get drums, bass, chords and a lead in your key. Swap parts, change chords, export MIDI or play it on your instruments in Live.", LoopArt],
   ["Melody", "/labs/melody", "Write a hook over chords with the chord tones shaded. Get a suggestion in a genre’s style, and feedback as you go.", MelodyArt],
-  ["Arrangement", "/labs/arrangement", "See how tracks in each genre are laid out, hear it play section by section, and reshape it into your own plan.", ArrangeArt],
+  ["Arrangement", "/planner?tab=examples", "See how tracks in each genre are laid out, hear it play section by section, and reshape it into your own plan.", ArrangeArt],
 ]
 const MORE: [string, string, string, React.ComponentType<{ className?: string }>][] = [
   ["Chord progressions", "/labs/progressions", "Build and hear progressions", ListMusic],
   ["Step sequencer", "/labs/sequencer", "Drums and melody on a grid", Grid2x2],
   ["Sampler", "/labs/sampler", "Slice your own audio onto pads", Scissors],
   ["Sound design", "/labs/sound-design", "Playable genre sound recipes", AudioWaveform],
-  ["Synths", "/labs/synths", "Synth basics and builds in Live, Massive and Spire", KeyboardMusic],
+  ["Synths", "/labs/sound-design?tab=basics", "Synth basics and builds in Live, Massive and Spire", KeyboardMusic],
   ["Drums and sampling", "/labs/drums", "Drum patterns from 31 genres", Drum],
   ["Mixing", "/labs/mixing", "EQ ranges and sidechain", SlidersHorizontal],
   ["Scales and chords", "/labs/theory", "Keys, modes, circle of fifths", Music2],
   ["Play along", "/labs/play-along", "Scales and chords on Push", Piano],
   ["Ear training", "/labs/ear", "Chords, intervals, EQ by ear", Ear],
-  ["Timing trainer", "/labs/timing", "Tighten your timing", Metronome],
+  ["Timing trainer", "/labs/drums?tab=timing", "Tighten your timing", Metronome],
   ["Live instruments and effects", "/instruments", "What each device does", BookOpen],
   ["Push 3", "/push", "Layouts, modes, shortcuts", Grid3x3],
 ]
