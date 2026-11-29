@@ -121,7 +121,7 @@ export function PlayAlongPage() {
       <Block title="Your controller">
         {m.status === "ready" ? (
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-            <span>{m.inputs.length ? <>Connected: <b>{m.inputs.join(", ")}</b></> : "MIDI is on, but no devices are connected. Plug one in and it appears here."}</span>
+            <span>{m.inputs.length ? <>Connected: <b>{m.inputs.join(", ")}</b></> : "MIDI is on, but no devices are connected. If your Push is plugged in, see “If the Push doesn't show up” below."}</span>
             <div className="flex items-center gap-2">
               <Switch id="monitor" checked={m.monitor} onCheckedChange={setMonitor} />
               <Label htmlFor="monitor">Play notes through the app</Label>
@@ -130,7 +130,7 @@ export function PlayAlongPage() {
         ) : (
           <div className="space-y-3">
             <Button onClick={() => void connectMidi()} disabled={!midiSupported()}>Connect MIDI</Button>
-            {(!midiSupported() || m.status === "unsupported") && <p className="text-sm">This browser doesn't support Web MIDI. Use Chrome or Edge on a computer.</p>}
+            {(!midiSupported() || m.status === "unsupported") && <p className="text-sm">This browser doesn't support Web MIDI. Use Chrome, Edge or Firefox on a computer.</p>}
             {m.status === "denied" && <p className="text-destructive text-sm">MIDI access was blocked. Allow it in the site settings for this page, then try again.</p>}
           </div>
         )}
@@ -143,6 +143,26 @@ export function PlayAlongPage() {
               "A MIDI keyboard needs no setup. Plug it in before or after connecting.",
               "Turn off “Play notes through the app” if Live is also playing the notes, so you don't hear them twice.",
             ]} />
+          </div>
+        </details>
+        <details className="text-sm">
+          <summary className="cursor-pointer font-medium">If the Push doesn't show up</summary>
+          <div className="mt-3 max-w-2xl space-y-3">
+            <p className="text-pretty">Check what the page says after you click Connect MIDI. On a Mac, Live and the browser can share the Push at the same time, so Live being open isn't the cause.</p>
+            <h3 className="font-semibold">“No devices are connected”</h3>
+            <Steps items={[
+              "Quit the browser completely with Cmd+Q, not just the window, then reopen this page and click Connect MIDI. Browsers can hold on to an empty device list after the Push reconnects or the Mac wakes from sleep. This is the usual fix.",
+              "Still nothing? Open Audio MIDI Setup (Cmd+Space, type “Audio MIDI”), then Window → Show MIDI Studio (Cmd+2). If Ableton Push 3 is missing or greyed out, the Mac can't see it; work through the next step. If it's there, try this page in another browser to compare.",
+              "If the Mac can't see the Push: in System Settings → Privacy & Security, check “Allow accessories to connect” and approve the prompt when you replug. In the Push's Setup menu, make sure it's in Control mode, not Standalone. Use a direct USB-C data cable, not a hub.",
+              "In Firefox you can also reset the permission: menu → Add-ons and themes → Site permissions, remove this site, reload and allow MIDI again.",
+            ]} />
+            <h3 className="font-semibold">Connected, but no notes arrive</h3>
+            <Steps items={[
+              "Press User on the Push and check it's lit. Switching tracks or modes in Live can drop Push out of User Mode.",
+              "Make sure the pads are in Notes mode, not Session.",
+            ]} />
+            <h3 className="font-semibold">“MIDI access was blocked”</h3>
+            <p className="text-pretty">Open the site settings from the icon left of the address bar, allow MIDI, then reload the page.</p>
           </div>
         </details>
       </Block>

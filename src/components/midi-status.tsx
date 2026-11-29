@@ -8,7 +8,7 @@ export function MidiStatus() {
   const m = useMidi()
   const label =
     m.status === "ready" ? (m.inputs.length ? m.inputs[0] + (m.inputs.length > 1 ? ` +${m.inputs.length - 1}` : "") : "No MIDI devices found")
-      : m.status === "unsupported" ? "MIDI needs Chrome or Edge"
+      : m.status === "unsupported" ? "MIDI needs Chrome, Edge or Firefox"
       : m.status === "denied" ? "MIDI access blocked"
       : "Connect Push or keyboard"
   return (

@@ -37,7 +37,7 @@ export function MidiOutPicker({ idPrefix = "mo", channels }: { idPrefix?: string
             )}
           </>
         )}
-        {m.status === "unsupported" && <span className="text-muted-foreground text-sm">MIDI out needs Chrome or Edge.</span>}
+        {m.status === "unsupported" && <span className="text-muted-foreground text-sm">MIDI out needs Chrome, Edge or Firefox.</span>}
         {m.status === "denied" && <span className="text-muted-foreground text-sm">MIDI access was blocked. Allow it in the site settings, then try again.</span>}
         {m.status === "ready" && !m.outputs.length && <span className="text-muted-foreground text-sm">No MIDI outputs found. Set up a virtual port first.</span>}
       </div>
