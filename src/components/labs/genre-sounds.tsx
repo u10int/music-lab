@@ -6,6 +6,7 @@ import { drum, KIND_OF } from "@/audio/engine"
 import { fxChain, voice, type FxSettings, type Patch } from "@/audio/patch"
 import { toggle } from "@/audio/playback"
 import { InstLink } from "@/components/guide/links"
+import { HowToSteps } from "@/components/labs/how-to-steps"
 import { AmpShape, FilterCurve } from "@/components/diagrams"
 import { mtof } from "@/audio/engine"
 import { useKey } from "@/components/key-picker"
@@ -173,21 +174,28 @@ export function SoundCard({ s }: { s: GenreSound }) {
           </CollapsibleTrigger>
           <CollapsibleContent className="space-y-3 pt-3">
             {synth && <TabSwitch label="Synth" value={build} onChange={setBuild} options={[["live", "Live"], ["massive", "Massive"], ["spire", "Spire"]]} />}
-            <ol className="space-y-1.5 text-sm">
-              {(build !== "live" && synth ? synth[build] : s.steps).map((t, i) => (
-                <li key={i} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-1.5"><span className="text-muted-foreground font-semibold tabular-nums">{i + 1}</span><span className="text-pretty">{t}</span></li>
-              ))}
-            </ol>
-            {build !== "live" && synth && <p className="text-muted-foreground text-sm">Then in Live, after the synth:</p>}
-            <p className="text-sm">
-              <span className="font-semibold">Effects, in order: </span>
-              {s.chain.map((fx, i) => (
-                <span key={fx}>
-                  {i > 0 && " → "}
-                  {FX_NAMES.has(fx) ? <Link className="underline" to={`/instruments?tab=effects#fx-${slug(fx)}`}>{fx}</Link> : fx}
-                </span>
-              ))}
-            </p>
+            {(() => {
+              const fxLine = (
+                <p className="text-sm">
+                  <span className="font-semibold">Effects, in order: </span>
+                  {s.chain.map((fx, i) => (
+                    <span key={fx}>
+                      {i > 0 && " → "}
+                      {FX_NAMES.has(fx) ? <Link className="underline" to={`/instruments?tab=effects#fx-${slug(fx)}`}>{fx}</Link> : fx}
+                    </span>
+                  ))}
+                </p>
+              )
+              return build !== "live" && synth ? (
+                <>
+                  <HowToSteps steps={synth[build]} />
+                  <p className="text-muted-foreground text-sm">Then in Live, after the synth:</p>
+                  {fxLine}
+                </>
+              ) : (
+                <HowToSteps steps={s.steps} setup={s.use[0]} extraText={s.chain.join(" ")} after={s.detailed ? undefined : fxLine} />
+              )
+            })()}
           </CollapsibleContent>
         </Collapsible>
       </div>

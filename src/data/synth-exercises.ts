@@ -55,10 +55,12 @@ export function synthExercise(sprintId: string, weekInSprint: number, weekday: n
   const s = ex && GENRE_SOUNDS.find((x) => x.id === ex.sound)
   if (!ex || !s) return null
   const main = instName(s.use[0]), alt = s.alt?.length ? ` (or ${s.alt.map(instName).join(" or ")})` : ""
-  const steps = s.steps.map((x) => x.replace(/\.$/, "")).join(". ")
+  const steps = s.steps.filter((x) => !x.startsWith("## ")).map((x) => x.replace(/\.$/, "")).join(". ")
   return {
     title: `Synth exercise: ${s.name}`,
-    text: `${ex.why} First play its card to hear the target. Then build it in Live with the mouse: ${main}${alt} on a new MIDI track. ${steps}. After it: ${s.chain.join(", then ")}. Play the card's phrase on your version in your key and A/B them at the same volume until they're close, then save it to your User Library as “${s.name}”.`,
+    text: s.detailed
+      ? `${ex.why} First play its card to hear the target. Then open “How to make it in Live” on the card and follow it step by step in ${main}${alt}. Play the card's phrase on your version in your key and A/B them at the same volume until they're close, then save it to your User Library as “${s.name}”.`
+      : `${ex.why} First play its card to hear the target. Then build it in Live with the mouse: ${main}${alt} on a new MIDI track. ${steps}. After it: ${s.chain.join(", then ")}. Play the card's phrase on your version in your key and A/B them at the same volume until they're close, then save it to your User Library as “${s.name}”.`,
     min: ex.min,
     link: { to: `/labs/sound-design#sound-${s.id}`, label: "Hear the target" },
   }

@@ -2,6 +2,7 @@ import type { FxSettings, Patch } from "@/audio/patch"
 import { FAMILIES, type Family } from "./patterns"
 import { hz, pct, cents, cutoff, reso, drive, space, detune, envAmt, decay, attack, delayWet, glide, lfoDepth, lfoRate, pump, TRIAD, SEVENTH } from "./sound-macros"
 import { EXTRA_SOUNDS } from "./genre-sounds-extra"
+import { SOUND_STEPS } from "./sound-steps"
 
 const FAMILY_ORDER = FAMILIES.map((f) => f[0] as string)
 
@@ -26,7 +27,10 @@ export interface GenreSound {
   what: string
   use: string[]
   alt?: string[]
+  /** How to build it. A step starting with "## " is a group heading. */
   steps: string[]
+  /** True once the steps are the full beginner walkthrough (sound-steps.ts). */
+  detailed?: boolean
   chain: string[]
   tempo: number
   /** Drum pattern id to play underneath. */
@@ -821,4 +825,5 @@ const BASE_SOUNDS: GenreSound[] = [
 
 /** Every sound, grouped in genre order. */
 export const GENRE_SOUNDS: GenreSound[] = [...BASE_SOUNDS, ...EXTRA_SOUNDS].map((x, i) => [x, i] as const)
-  .sort((a, b) => FAMILY_ORDER.indexOf(a[0].family) - FAMILY_ORDER.indexOf(b[0].family) || a[1] - b[1]).map(([x]) => x)
+  .sort((a, b) => FAMILY_ORDER.indexOf(a[0].family) - FAMILY_ORDER.indexOf(b[0].family) || a[1] - b[1])
+  .map(([x]) => (SOUND_STEPS[x.id] ? { ...x, steps: SOUND_STEPS[x.id], detailed: true } : x))
