@@ -22,6 +22,13 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0,
  * your weak spots, and help for when you're stuck. `short` trims it to about
  * 30 minutes.
  */
+const RUDIMENT_WARMUPS: [string, string][] = [["Single strokes", "single"], ["Paradiddles", "para"], ["Double strokes", "double"]]
+/** A timing warm-up that turned out to be a rudiment links to that rudiment. */
+const rudimentLink = (text: string) => {
+  const r = text.includes("Rudiments tab") && RUDIMENT_WARMUPS.find(([n]) => text.startsWith(n))
+  return r ? { to: `/labs/drums?tab=rudiments&rudiment=${r[1]}`, label: "Rudiments" } : undefined
+}
+
 export function buildDay(p: Progress, sel: string, opts: { root: number; scale: string; short: boolean }) {
   const today = todayISO(), isToday = sel === today
   const week = isToday ? currentWeek(p).week : weekOf(p, sel)
@@ -46,7 +53,11 @@ export function buildDay(p: Progress, sel: string, opts: { root: number; scale: 
   if (live) steps.push({ id: "s-live-" + slug(live.text), title: "Now in Live", text: live.text, min: live.min, link: live.link, tag: "In Live" })
 
   // Warm-ups: the plan's first two, then up to two picked from what you need most.
-  let warm: PlanItem[] = (plan?.warmup ?? []).slice(0, 2).map((w) => ({ id: "w-" + slug(w.text), text: w.text, min: w.min, link: w.link }))
+  // A warm-up with variations picks one by the day, so Tuesday–Thursday (which share a plan) differ.
+  let warm: PlanItem[] = (plan?.warmup ?? []).slice(0, 2).map((w) => {
+    const text = w.alts?.length ? w.alts[sprintDay % w.alts.length] : w.text
+    return { id: "w-" + slug(text), text, min: w.min, link: rudimentLink(text) ?? w.link }
+  })
   const extra: PlanItem[] = []
   const prev = si > 0 ? SPRINTS[si - 1] : null
   const carry = prev && p.retros?.[prev.id]?.carry
@@ -64,7 +75,11 @@ export function buildDay(p: Progress, sel: string, opts: { root: number; scale: 
   else if (track) extra.push({ id: "w-track-" + track.quiz, text: `${track.label}: this sprint's ear drill. Ten rounds`, min: 5, link: { to: track.to, label: track.label }, tag: "For you" })
   const due = dueCards(p).length
   if (due >= 5) extra.push({ id: "w-cards", text: `${due} flashcards are due. Clear them before they pile up`, min: 5, link: { to: "/flashcards", label: "Flashcards" }, tag: "For you" })
-  warm = [...warm, ...extra.slice(0, carry ? 3 : 2)]
+  // Retro carry-over first; the rest take turns day by day so the same suggestion doesn't lead every day.
+  const fixed = carry ? extra.slice(0, 1) : [], rest = extra.slice(fixed.length)
+  const rot = rest.length ? sprintDay % rest.length : 0
+  // One "for you" pick a day keeps the warm-up near 15 minutes; they rotate, so each comes round every few days.
+  warm = [...warm, ...fixed, ...[...rest.slice(rot), ...rest.slice(0, rot)].slice(0, fixed.length ? 1 : warm.length < 2 ? 2 : 1)]
 
   // About 30 minutes: one warm-up, then steps in order until ~25 minutes, always keeping a closing save or export step.
   if (opts.short && steps.length) {

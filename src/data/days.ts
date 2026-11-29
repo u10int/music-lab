@@ -10,7 +10,13 @@
  * key, a drum pattern or a preset), so a link opens the tool set up for today.
  */
 export interface DayLink { to: string; label: string }
-export interface Drill { text: string; min: number; link?: DayLink }
+export interface Drill {
+  text: string
+  min: number
+  link?: DayLink
+  /** Other ways to do the same warm-up. The day picks one by date, so repeated days don't read the same. */
+  alts?: string[]
+}
 export interface Step { title: string; detail: string; min: number; link?: DayLink }
 export interface Variant { label: string; q?: string; focus: string; /** Concrete steps for this variant; fills {how} in a step. */ how?: string }
 export interface DayPlan {
@@ -28,15 +34,72 @@ export interface DayPlan {
 
 const L = (to: string, label: string): DayLink => ({ to, label })
 
-// Warm-ups that come back across sprints, so earlier skills stay fresh.
+// Warm-ups that come back across sprints, so earlier skills stay fresh. Each kind has several
+// variations; every use starts one further along the list, and the day then picks by date
+// (see buildDay), so the same kind of warm-up asks for something different each time.
+const used: Record<string, number> = {}
+const vary = (kind: string, texts: string[], min: number, link?: DayLink): Drill => {
+  const n = (used[kind] = (used[kind] ?? -1) + 1)
+  const alts = texts.map((_, i) => texts[(n + i) % texts.length])
+  return { text: alts[0], alts, min, link }
+}
+const RUD = (name: string, bpm: number) =>
+  `${name} on the Rudiments tab at ${bpm} BPM: two minutes with F and J (or two Push pads), aiming for every stroke within 25 ms`
 const W = {
-  timing: (bpm = 140): Drill => ({ text: `Two minutes on the timing trainer at ${bpm} BPM: tap quarter notes, then eighths, and watch how early or late you land`, min: 3, link: L("/labs/drums?tab=timing", "Timing trainer") }),
-  cards: (deck: string): Drill => ({ text: `Flashcards: ${deck}. Say each answer before you flip`, min: 5, link: L("/flashcards", "Flashcards") }),
-  beat: (what: string): Drill => ({ text: `From a blank clip on Push, program ${what} in under 4 minutes, then delete it. Sprint 1 speed, kept sharp`, min: 5 }),
-  chords: (key: string, q: string): Drill => ({ text: `Play i–VI–III–VII in ${key} on the grid as triad shapes, eyes off the screen. Sprint 2 hands, kept warm`, min: 5, link: L(`/labs/theory?tab=chords&${q}`, `Chords in ${key}`) }),
-  ear: (quiz: string, what: string): Drill => ({ text: `Ten ${what} questions. Aim for 8 right`, min: 5, link: L(`/labs/ear?quiz=${quiz}`, "Ear training") }),
-  mixEar: (): Drill => ({ text: "Ten rounds of “which band is boosted” on a loop. Your EQ decisions this sprint lean on this", min: 5, link: L("/labs/mixing", "Mixing ears") }),
-  drift: (what: string): Drill => ({ text: `Init Drift and get to ${what} using only the encoders. Sprint 3 muscle memory`, min: 5, link: L("/labs/sound-design?preset=pluck", "Synth playground") }),
+  timing: (bpm = 140): Drill => ({
+    ...vary("timing", [
+      `Two minutes on the timing trainer at ${bpm} BPM: tap quarter notes, then eighths, and watch how early or late you land`,
+      `Timing trainer at ${bpm - 30} BPM: quarter notes for one minute. Slow is harder to hold steady than fast`,
+      `Timing trainer at ${bpm} BPM: tap only the offbeats (the “and”s) for two minutes. Count “1 and 2 and” out loud`,
+      RUD("Single strokes", Math.min(bpm - 40, 100)),
+      `Timing trainer at ${bpm} BPM: four bars of eighths, four of quarters, four of eighths. Keep the switch clean`,
+      RUD("Paradiddles", 80),
+      `Timing trainer at ${bpm} BPM with your eyes closed. Open them only to check the result`,
+      RUD("Double strokes", 70),
+    ], 3, L("/labs/drums?tab=timing", "Timing trainer")),
+  }),
+  cards: (deck: string): Drill => vary("cards", [
+    `Flashcards: ${deck}. Say each answer before you flip`,
+    `Flashcards: ${deck}. Go fast; anything you hesitate on, mark as wrong`,
+    `Flashcards: ${deck}. For each one, also say where it is on Push or in Live`,
+  ], 5, L("/flashcards", "Flashcards")),
+  beat: (what: string): Drill => vary("beat", [
+    `From a blank clip on Push, program ${what} in under 4 minutes, then delete it`,
+    `Program ${what} on Push, then add three ghost notes (velocity under 40) on the snare or hats`,
+    `Record ${what} live with the metronome instead of stepping it in, then quantize to 1/16 and compare`,
+    `Program ${what} with only kick, snare and one hat. Make it groove with nothing else`,
+    `Program ${what}, then make bar 2 a fill by changing only its last beat`,
+    `Program ${what} with your eyes on the pads, not the screen. Check the clip when you're done`,
+    `Program ${what}, then drag a 16th swing groove from the Groove Pool onto the clip and hear what changes`,
+    `Program ${what}, then halve the tempo and listen: slow playback shows any note that is slightly off`,
+  ], 5),
+  chords: (key: string, q: string): Drill => vary("chords", [
+    `Play i–VI–III–VII in ${key} on the grid as triad shapes, eyes off the screen`,
+    `Play i–iv–v–i in ${key}, then again with each chord's 3rd on top (first inversion)`,
+    `Walk up the seven chords of ${key} and say each one's name as you play it (i, ii°, III…)`,
+    `Play i–VI–III–VII in ${key} as broken chords, up and down in 8ths, against the metronome`,
+    `Voice-lead i–VI–III–VII in ${key}: move each finger the shortest way to the next chord`,
+    `Play i–VII–VI–VII in ${key}: root with one hand, the chord with the other`,
+    `Play i–VI–III–VII in ${key} as 7th chords (add the scale note above each chord's 5th)`,
+    `Play i–iv–VI–V in ${key}, one chord per bar at 90 BPM, without stopping once`,
+  ], 5, L(`/labs/theory?tab=chords&${q}`, `Chords in ${key}`)),
+  ear: (quiz: string, what: string): Drill => vary("ear", [
+    `Ten ${what} questions. Aim for 8 right`,
+    `Ten ${what} questions, answering after the first play only`,
+    `Ten ${what} questions. Sing or hum it back before you answer`,
+    `Fifteen quick ${what} questions. Don't think, just answer`,
+  ], 5, L(`/labs/ear?quiz=${quiz}`, "Ear training")),
+  mixEar: (): Drill => vary("mix", [
+    "Ten rounds of “which band is boosted” on a loop. Your EQ decisions this sprint lean on this",
+    "Ten rounds of “which band is boosted”, naming the frequency out loud before you answer",
+    "Ten rounds of “which band is boosted” at a low volume. It's harder, and closer to how people listen",
+  ], 5, L("/labs/mixing", "Mixing ears")),
+  drift: (what: string): Drill => vary("drift", [
+    `Init Drift and get to ${what} using only the encoders`,
+    `Init Drift and get to ${what} in under three minutes, then save it as a preset`,
+    `Init Drift and get to ${what}, then make a darker version using only the filter and envelopes`,
+    `Init Drift and get to ${what} with your eyes on the Push display, not the computer`,
+  ], 5, L("/labs/sound-design?preset=pluck", "Synth playground")),
 }
 
 export const DAY_PLANS: Record<string, DayPlan> = {
@@ -70,7 +133,7 @@ export const DAY_PLANS: Record<string, DayPlan> = {
     ],
     warmup: [
       W.timing(140),
-      { text: "Play today's reference pattern and say out loud where the kick and snare land before you program anything", min: 5, link: L("/labs/sequencer?{q}", "Today's pattern") },
+      { text: "Play today's reference pattern and say out loud where the kick and snare land before you program anything", alts: ["Play today's reference pattern and say out loud where the kick and snare land before you program anything", "Play today's reference pattern and tap the kick on one hand and the snare on the other along with it", "Play today's reference pattern and count which 16th each hat lands on"], min: 5, link: L("/labs/sequencer?{q}", "Today's pattern") },
       W.cards("Push 3 controls"),
     ],
     steps: [
@@ -265,7 +328,7 @@ export const DAY_PLANS: Record<string, DayPlan> = {
     ],
     warmup: [
       W.chords("{key}", "{kq}"),
-      { text: "Write a quick 4-note hook in the melody tool over i–VI–III–VII, then play it on Push", min: 5, link: L("/labs/melody", "Melody") },
+      { text: "Write a quick 4-note hook in the melody tool over i–VI–III–VII, then play it on Push", alts: ["Write a quick 4-note hook in the melody tool over i–VI–III–VII, then play it on Push", "Write a hook that starts on the 5th of the first chord, then play it on Push", "Take the last hook you wrote and change only its rhythm: same notes, new timing"], min: 5, link: L("/labs/melody", "Melody") },
     ],
     steps: [
       { title: "Sketch it", detail: "Follow today's focus. Sketch ideas in the melody tool or straight on Push: playing is faster than clicking.", min: 15, link: L("/labs/melody", "Melody") },
@@ -437,7 +500,7 @@ export const DAY_PLANS: Record<string, DayPlan> = {
       { label: "vocal phrase", focus: "Vocal: slice by beat or manually at syllables. Play a new phrase that says something different." },
       { label: "melodic loop", focus: "Melodic loop: slice by beat at 1/8. Reorder slices into a new melody, keeping the key." },
     ],
-    warmup: [W.beat("a phonk beat"), { text: "Load any sound in the sampler, slice it and shuffle the slices twice", min: 5, link: L("/labs/sampler", "Sampler") }],
+    warmup: [W.beat("a phonk beat"), { text: "Load any sound in the sampler, slice it and shuffle the slices twice", alts: ["Load any sound in the sampler, slice it and shuffle the slices twice", "Slice a drum loop in the sampler and play a new beat from its slices in 8ths", "Slice a vocal in the sampler and find the two slices with the clearest vowels"], min: 5, link: L("/labs/sampler", "Sampler") }],
     steps: [
       { title: "Find a {v}", detail: "Browse Splice from Live and audition in key and tempo. Pick something with clear parts.", min: 10 },
       { title: "Warp it", detail: "Make sure it's warped to your tempo. Fix the first downbeat marker if it drifts.", min: 10 },
@@ -491,7 +554,7 @@ export const DAY_PLANS: Record<string, DayPlan> = {
       { label: "A stutter fill", focus: "Resample one bar and repeat a 1/16 slice with Note Repeat for a stutter fill before a change." },
       { label: "A cowbell or bell melody", focus: "Phonk cowbell: a single cowbell hit in Simpler Classic mode, played as a melody in your key, then resampled with distortion." },
     ],
-    warmup: [W.chords("{key}", "{kq}"), { text: "Play the phonk cowbell sound and hear how a single hit becomes a melody", min: 5, link: L("/labs/sound-design#sound-phonk-cowbell", "Phonk cowbell") }],
+    warmup: [W.chords("{key}", "{kq}"), { text: "Play the phonk cowbell sound and hear how a single hit becomes a melody", alts: ["Play the phonk cowbell sound and hear how a single hit becomes a melody", "Play the phonk cowbell with Decay at its shortest, then its longest. Which suits a fast riff?", "Play the phonk cowbell with and without its drums, and hum the riff back"], min: 5, link: L("/labs/sound-design#sound-phonk-cowbell", "Phonk cowbell") }],
     steps: [
       { title: "Record the source", detail: "Resample the part of the sketch you need for today's focus.", min: 10 },
       { title: "Chop and play", detail: "Follow today's focus.", min: 20 },
@@ -649,7 +712,7 @@ export const DAY_PLANS: Record<string, DayPlan> = {
       { label: "EQ", focus: "EQ: high-pass everything except kick and bass. Cut mud around 200–400 Hz before boosting anything." },
       { label: "compression and sidechain", focus: "Compression: sidechain the bass and pads to the kick, then Glue on the drum bus at 2:1 with 1–3 dB of gain reduction." },
     ],
-    warmup: [W.mixEar(), { text: "Play the sidechain demo and hear the bass duck under the kick", min: 3, link: L("/labs/mixing", "Sidechain demo") }],
+    warmup: [W.mixEar(), { text: "Play the sidechain demo and hear the bass duck under the kick", alts: ["Play the sidechain demo and hear the bass duck under the kick", "Play the sidechain demo with the kick muted: can you still hear the pump in the bass?", "Play the sidechain demo and clap on each dip"], min: 3, link: L("/labs/mixing", "Sidechain demo") }],
     steps: [
       { title: "Focus", detail: "Follow today's focus on every track, loudest part of the song first.", min: 30 },
       { title: "Check in mono", detail: "Flip to mono briefly: anything that disappears needs attention.", min: 5 },
@@ -747,7 +810,7 @@ export function dayPlan(sprintId: string, week: 1 | 2, slot: "mon" | "mid" | "fr
     outcome: fill(p.outcome),
     variant: v ? { ...v, label: v.label } : null,
     variants: p.variants ?? [],
-    warmup: p.warmup.map((d) => ({ ...d, text: fill(d.text), link: link(d.link) })),
+    warmup: p.warmup.map((d) => ({ ...d, text: fill(d.text), alts: d.alts?.map(fill), link: link(d.link) })),
     steps: p.steps.map((st) => ({ ...st, title: fill(st.title), detail: fill(st.detail), link: link(st.link) })),
     check: p.check.map(fill),
     tip: p.tip,
