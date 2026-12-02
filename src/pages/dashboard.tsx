@@ -4,18 +4,15 @@ import { Block, PageHeader } from "@/components/page"
 import { ProgressBoard } from "@/components/progress-board"
 import { PracticeHeatmap, Ring, SprintTimeline } from "@/components/stats"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
 import { SKILL_GUIDES } from "@/data/skill-guides"
 import { SPRINTS } from "@/data/sprints"
 import { dueCards } from "@/lib/cards"
-import { countDone, currentWeek, fmtDay, fmtMinutes, minutesByDay, minutesThisWeek, sprintForWeek, todayISO, startDate, streaks, TOTAL, update, useProgress, weekOf, WEEKLY_GOAL_MIN } from "@/lib/store"
+import { countDone, currentWeek, fmtMinutes, minutesThisWeek, sprintForWeek, todayISO, streaks, TOTAL, useProgress, weekOf, WEEKLY_GOAL_MIN } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import { dayDone } from "@/pages/today"
+import { currentIdx, PER_SPRINT, planDone, sessionAt, TOTAL_SESSIONS } from "@/lib/sessions"
 import { useTimer } from "@/components/practice-timer"
 
-const DAY_SLOT: Record<number, ["mon" | "mid" | "fri" | "wknd", string]> = { 1: ["mon", "Monday"], 2: ["mid", "Tuesday to Thursday"], 3: ["mid", "Tuesday to Thursday"], 4: ["mid", "Tuesday to Thursday"], 5: ["fri", "Friday"], 6: ["wknd", "Weekend"], 0: ["wknd", "Weekend"] }
 
 function Stat({ label, value, sub, children, to }: { label: string; value: React.ReactNode; sub?: React.ReactNode; children?: React.ReactNode; to?: string }) {
   const body = (
@@ -33,14 +30,13 @@ function Stat({ label, value, sub, children, to }: { label: string; value: React
 export function Dashboard() {
   const p = useProgress()
   const timer = useTimer()
-  const todayMins = minutesByDay(p), todayDone = dayDone(p, todayISO(), todayMins)
-  const started = timer.running || (todayMins.get(todayISO()) ?? 0) > 0
+  const nextS = sessionAt(Math.min(currentIdx(p), TOTAL_SESSIONS - 1)), finished = planDone(p)
+  const doneToday = Object.values(p.sessionsDone ?? {}).filter((d) => d === todayISO()).length
+  const started = timer.running || p.sessions.some((x) => x.session === nextS.key)
   const cur = currentWeek(p)
   const si = sprintForWeek(cur.week), s = SPRINTS[si]
   const done = countDone(p)
-  const inPlan = cur.week >= 1 && cur.week <= 12
-  const weekInSprint = inPlan ? (cur.week - 1) % 2 : 0
-  const slot = cur.day >= 0 ? DAY_SLOT[cur.day] : null
+  const inPlan = !finished
   const exportWeeks = new Set(p.exports.map((e) => weekOf(p, e.date)).filter((w) => w >= 1 && w <= 12))
   const skillsDone = s.skills.filter((_, i) => p.done[s.id + "-" + i]).length
   const week = minutesThisWeek(p), { current, longest } = streaks(p)
@@ -48,42 +44,30 @@ export function Dashboard() {
   const nextIdx = nextKey ? +nextKey.split("-")[1] : -1
   const nextSteps = nextKey ? p.skillSteps?.[nextKey]?.length ?? 0 : 0
   const due = dueCards(p).length
-  const status = cur.week < 1 ? `Starts ${fmtDay.format(startDate(p))}` : cur.week > 12 ? "All 12 weeks complete" : `Week ${cur.week} of 12`
+  const status = finished ? "Every session complete" : `Session ${nextS.idx + 1} of ${TOTAL_SESSIONS} · Week ${cur.week} of 12`
 
   return (
     <div className="space-y-10">
       <PageHeader
         title="This sprint"
-        actions={
-          <div className="grid gap-1.5">
-            <Label htmlFor="start">Start date</Label>
-            <Input id="start" type="date" className="w-44" value={p.start} onChange={(e) => e.target.value && update((d) => { d.start = e.target.value })} />
-          </div>
-        }
       >
-        Ableton Live 12 and Push. Six two-week sprints, 1 hour on weekdays and 2–3 hours on weekends.
+        Ableton Live 12 and Push. Six sprints of 14 sessions, done in order at your own pace: most are about an hour, build sessions 2–3 hours.
       </PageHeader>
 
       <section aria-labelledby="sprint-h" className="overflow-hidden rounded-2xl border bg-[color-mix(in_oklab,var(--c)_7%,var(--card))]" style={{ ["--c" as string]: `var(${s.c})` }}>
         <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
           <div className="min-w-0 space-y-4">
-            <p className="text-muted-foreground text-sm">{status}{inPlan ? ` · ${cur.week % 2 ? "First" : "Second"} week of Sprint ${s.n}` : ""}</p>
+            <p className="text-muted-foreground text-sm">{status}{inPlan ? ` · ${Object.keys(p.sessionsDone ?? {}).filter((k) => k.startsWith(s.id + "-")).length} of ${PER_SPRINT} sessions done in Sprint ${s.n}` : ""}</p>
             <div className="space-y-2">
               <h2 id="sprint-h" className="flex items-center gap-3 text-headline font-medium">
                 <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-[var(--c)]" />Sprint {s.n}: {s.title}
               </h2>
               <p className="text-lead max-w-2xl text-pretty">{s.goal}</p>
             </div>
-            {slot && inPlan && <p className="max-w-2xl text-sm text-pretty"><span className="font-semibold">{slot[1]}:</span> {s.weeks[weekInSprint][slot[0]]}</p>}
+            {inPlan && <p className="max-w-2xl text-sm text-pretty"><span className="font-semibold">Next, session {nextS.sprintDay} ({nextS.slotName}):</span> {s.weeks[nextS.weekInSprint][nextS.slot]}</p>}
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              {todayDone ? (
-                <>
-                  <span className="inline-flex items-center gap-1.5 text-sm font-medium"><Check className="size-4" />Today’s session is done</span>
-                  <Button variant="outline" asChild><Link to="/today">Review today</Link></Button>
-                </>
-              ) : (
-                <Button asChild><Link to="/today">{started ? "Continue today’s session" : "Start today’s session"}</Link></Button>
-              )}
+              {doneToday > 0 && <span className="inline-flex items-center gap-1.5 text-sm font-medium"><Check className="size-4" />{doneToday === 1 ? "A session done today" : `${doneToday} sessions done today`}</span>}
+              {!finished && <Button asChild variant={doneToday ? "outline" : "default"}><Link to="/today">{started ? `Continue session ${nextS.sprintDay}` : doneToday ? `Start session ${nextS.sprintDay} anyway` : `Start session ${nextS.sprintDay}`}</Link></Button>}
               <Button variant="outline" asChild><Link to={`/sprints/${s.n}`}>Open sprint {s.n}<ArrowRight /></Link></Button>
             </div>
           </div>

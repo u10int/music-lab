@@ -5,7 +5,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { SECTION_TITLE } from "@/components/page"
 import { ProofList } from "@/components/today/parts"
 import type { Sprint } from "@/data/sprints"
-import { isoOf, minutesByDay, todayISO, update, weekStart, type Progress } from "@/lib/store"
+import { todayISO, update, type Progress } from "@/lib/store"
+import { currentIdx, PER_SPRINT, sessionAt } from "@/lib/sessions"
 
 /** Everything attached as proof during this sprint. */
 export function SprintProofs({ p, s }: { p: Progress; s: Sprint }) {
@@ -28,21 +29,17 @@ export function SprintRetro({ p, s }: { p: Progress; s: Sprint }) {
   const [change, setChange] = useState(saved?.change ?? "")
   const [carry, setCarry] = useState(saved?.carry ?? "")
   const [msg, setMsg] = useState("")
-  const w1 = s.n * 2 - 1, start = weekStart(p, w1), end = weekStart(p, w1 + 2)
-  const mins = minutesByDay(p)
-  let total = 0, days = 0
-  for (const d = new Date(start); d < end; d.setDate(d.getDate() + 1)) {
-    const m = mins.get(isoOf(d)) ?? 0
-    total += m
-    if (m) days++
-  }
+  // Time logged against this sprint's sessions, and how many of its sessions are done.
+  const si = s.n - 1, keys14 = Array.from({ length: PER_SPRINT }, (_, i) => sessionAt(si * PER_SPRINT + i).key)
+  const total = p.sessions.filter((x) => x.session && keys14.includes(x.session)).reduce((a, x) => a + x.minutes, 0)
+  const sessionsDone = keys14.filter((k) => p.sessionsDone?.[k]).length
   const keys = s.skills.map((_, i) => s.id + "-" + i)
   const learned = keys.filter((k) => p.done[k]).length, checked = keys.filter((k) => p.skillTests?.[k]).length
   const confs = keys.map((k) => p.skillConf?.[k]).filter((x): x is number => !!x)
   const conf = confs.length ? (confs.reduce((a, b) => a + b, 0) / confs.length).toFixed(1) : "–"
   const proofs = (p.proofs ?? []).filter((x) => x.sprint === s.id).length
-  const ended = todayISO() >= isoOf(new Date(end.getTime() - 86400000)) || !!p.shipped[s.id]
-  const stats: [string, string][] = [["Practiced", `${Math.floor(total / 60)} h ${total % 60} m`], ["Days practiced", `${days} of 14`], ["Skills learned", `${learned} of ${keys.length}`], ["Skill checks passed", String(checked)], ["Average confidence", conf === "–" ? "–" : `${conf} of 5`], ["Proofs", String(proofs)], ["Deliverable", p.shipped[s.id] ? "Shipped" : "Not yet"]]
+  const ended = sessionsDone === PER_SPRINT || currentIdx(p) >= (si + 1) * PER_SPRINT || !!p.shipped[s.id]
+  const stats: [string, string][] = [["Practiced", `${Math.floor(total / 60)} h ${total % 60} m`], ["Sessions done", `${sessionsDone} of ${PER_SPRINT}`], ["Skills learned", `${learned} of ${keys.length}`], ["Skill checks passed", String(checked)], ["Average confidence", conf === "–" ? "–" : `${conf} of 5`], ["Proofs", String(proofs)], ["Deliverable", p.shipped[s.id] ? "Shipped" : "Not yet"]]
   const save = (e: React.FormEvent) => {
     e.preventDefault()
     update((d) => { (d.retros ??= {})[s.id] = { well: well.trim(), change: change.trim(), carry: carry.trim(), at: todayISO() } })
@@ -52,7 +49,7 @@ export function SprintRetro({ p, s }: { p: Progress; s: Sprint }) {
     <section aria-labelledby="rt-h" className="space-y-4">
       <div className="space-y-1">
         <h2 id="rt-h" className={SECTION_TITLE}>Sprint retrospective</h2>
-        <p className="text-muted-foreground text-sm">{ended ? "The sprint is done. Look at the numbers, then write three lines." : "Fill this in on the last weekend of the sprint, or once you ship the deliverable."}</p>
+        <p className="text-muted-foreground text-sm">{ended ? "The sprint is done. Look at the numbers, then write three lines." : "Fill this in after the sprint's last build session, or once you ship the deliverable."}</p>
       </div>
       <dl className="grid grid-cols-2 gap-px border bg-border sm:grid-cols-4 lg:grid-cols-7">
         {stats.map(([k, v]) => <div key={k} className="bg-background p-3"><dt className="text-muted-foreground text-xs">{k}</dt><dd className="text-lg font-medium tabular-nums">{v}</dd></div>)}

@@ -16,11 +16,11 @@ import { fmtDay, todayISO, uid, update, usePref, type Proof, type Progress } fro
 import { theory } from "@/lib/theory"
 import { cn } from "@/lib/utils"
 
-/** Adds from=today (and the day, when catching up) to an in-app link, so the tool shows a way back. */
+/** Adds from=today (and the session, when it isn't your next one) to an in-app link, so the tool shows a way back. */
 export function withFrom(to: string, sel: string, isToday: boolean) {
   if (/^https?:/.test(to)) return to
   const [path, hash = ""] = to.split("#")
-  const extra = "from=today" + (isToday ? "" : `&day=${sel}`)
+  const extra = "from=today" + (isToday ? "" : `&session=${sel}`)
   return path + (path.includes("?") ? "&" : "?") + extra + (hash ? "#" + hash : "")
 }
 export function PlanLink({ link, sel, isToday, variant = "outline" }: { link: DayLink; sel: string; isToday: boolean; variant?: "outline" | "ghost" | "default" }) {

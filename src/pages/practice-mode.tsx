@@ -8,6 +8,7 @@ import { StuckPanel, withFrom } from "@/components/today/parts"
 import { fmtClock, type TimerSession } from "@/components/practice-timer"
 import { buildDay } from "@/lib/day"
 import { setPref, todayISO, update, usePref, useProgress } from "@/lib/store"
+import { currentIdx, parseSession, sessionAt, TOTAL_SESSIONS } from "@/lib/sessions"
 import { cn } from "@/lib/utils"
 
 /**
@@ -19,11 +20,12 @@ export function PracticeModePage() {
   const p = useProgress()
   const today = todayISO()
   const [params, setParams] = useSearchParams()
-  const sel = params.get("day") && /^\d{4}-\d{2}-\d{2}$/.test(params.get("day")!) ? params.get("day")! : today
-  const isToday = sel === today
+  const nextRef = sessionAt(Math.min(currentIdx(p), TOTAL_SESSIONS - 1))
+  const ref = parseSession(params.get("session")) ?? nextRef
+  const sel = ref.key, isToday = ref.idx === nextRef.idx
   const { root, scale } = useKey()
   const [short] = usePref<boolean>("short-" + sel, false)
-  const D = buildDay(p, sel, { root, scale, short })
+  const D = buildDay(p, ref, { root, scale, short })
   const items = [
     ...D.warm.map((w) => ({ ...w, kind: "Warm-up", title: w.text.split(/[.:]/)[0] })),
     ...D.steps.map((s) => ({ ...s, kind: "Session" })),
@@ -38,14 +40,14 @@ export function PracticeModePage() {
   const [timerStart] = usePref<number | null>("timer-start", null)
   useEffect(() => {
     if (timerStart || !items.length) return
-    setPref<TimerSession>("timer-session", { href: "/today" + (isToday ? "" : `?day=${sel}`), label: D.inPlan ? `Sprint ${D.s.n} · Day ${D.sprintDay} of 14` : "Practice session" })
+    setPref<TimerSession>("timer-session", { href: "/today" + (isToday ? "" : `?session=${sel}`), label: `Sprint ${D.s.n} · Session ${D.sprintDay} of 14` })
     setPref("timer-start", Date.now())
     }, [])
 
   if (!D.plan || !it) {
     return (
       <div className="space-y-4">
-        <p>There’s no plan for this day.</p>
+        <p>There’s no plan for this session.</p>
         <Button variant="outline" asChild><Link to="/today">Back to Today</Link></Button>
       </div>
     )
@@ -54,19 +56,19 @@ export function PracticeModePage() {
   const next = () => {
     const nx = { ...checks, [it.id]: true }
     setChecks(nx)
-    if (D.steps.length && D.steps.every((st) => nx[st.id]) && !p.daysDone?.[sel]) update((d) => { d.daysDone ??= {}; d.daysDone[sel] = true })
+    if (D.steps.length && D.steps.every((st) => nx[st.id]) && !p.sessionsDone?.[sel]) update((d) => { (d.sessionsDone ??= {})[sel] = today })
     if (idx < items.length - 1) go(idx + 1)
   }
   const internal = it.link && !/^https?:/.test(it.link.to)
   const embedSrc = internal ? withFrom(it.link!.to, sel, isToday).replace("from=today", "embed=1") : null
   const finished = done === items.length
-  const backHref = "/today" + (isToday ? "" : `?day=${sel}`)
+  const backHref = "/today" + (isToday ? "" : `?session=${sel}`)
 
   return (
     <div className="space-y-6" style={{ ["--c" as string]: `var(${D.s.c})` }}>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="ghost" size="sm" asChild><Link to={backHref}><ArrowLeft />Back to the plan</Link></Button>
-        <p className="text-muted-foreground text-sm">Sprint {D.s.n} · {D.slotName} · {D.s.weeks[D.weekInSprint][D.slot]}</p>
+        <p className="text-muted-foreground text-sm">Sprint {D.s.n} · Session {D.sprintDay}: {D.slotName} · {D.s.weeks[D.weekInSprint][D.slot]}</p>
       </div>
 
       <div className="space-y-2">

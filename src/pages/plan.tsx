@@ -7,21 +7,22 @@ const ext = { target: "_blank", rel: "noopener", className: "underline" }
 export function PlanPage() {
   return (
     <div className="space-y-10">
-      <PageHeader title="How the plan works">How the 12 weeks work, and what to leave alone until they're done.</PageHeader>
+      <PageHeader title="How the plan works">Six sprints of 14 sessions, done in order at your own pace, and what to leave alone until they're done.</PageHeader>
       <Block title="Rules">
         <TermGrid items={[
           ["One goal per sprint", "A tutorial that doesn't serve this sprint's goal gets bookmarked for later."],
           ["Push first", "Use the mouse only for what the sprint allows."],
           ["Small palette", "Stock Live devices plus your Splice library. No new plugins for 12 weeks."],
-          ["Ship weekly", "Every Sunday, export something, even 30 seconds, to a dated folder."],
+          ["Ship every week of sessions", "At the end of each block of seven sessions, export something, even 30 seconds, to a dated folder."],
+          ["Sessions, not dates", "Finish a session and the next one is up, whether that's tomorrow or next week. Nothing piles up if you miss a day; skipped sessions stay open if you want to go back."],
           ["Start from your template", "From Sprint 1 on, every session opens your default set."],
         ]} />
       </Block>
-      <Block title="Weekly rhythm" description="Daily warm-up: play the week's scale and chords in the In Key layout, then program a 1-bar drum pattern from memory and delete it.">
+      <Block title="The session rhythm" description="Each block of seven sessions follows the same order. Every session starts with a short warm-up that changes from session to session.">
         <Table className="max-w-3xl">
-          <TableHeader><TableRow><TableHead>Day</TableHead><TableHead>Time</TableHead><TableHead>What you do</TableHead></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Session</TableHead><TableHead>Time</TableHead><TableHead>What you do</TableHead></TableRow></TableHeader>
           <TableBody>
-            {[["Mon", "1 hr", "Learn this week's one new skill, then try it once"], ["Tue–Thu", "1 hr", "15 min Push warm-up, 45 min on the sprint deliverable"], ["Fri", "1 hr", "Recreate one idea from a reference track"], ["Sat", "2–3 hr", "Build session: make the deliverable, no new learning"], ["Sun", "1–2 hr", "Export, then log what worked, what was slow, next question"]].map(([a, b, c]) => (
+            {[["1. Learn", "1 hr", "Learn the block's one new skill, then try it once"], ["2–4. Practice", "1 hr each", "15 min Push warm-up, 45 min on the sprint deliverable"], ["5. Reference", "1 hr", "Recreate one idea from a reference track"], ["6. Build", "2–3 hr", "Make the deliverable, no new learning"], ["7. Build", "1–2 hr", "Finish and export, then log what worked, what was slow, next question"]].map(([a, b, c]) => (
               <TableRow key={a}><TableCell className="font-medium">{a}</TableCell><TableCell className="tabular-nums">{b}</TableCell><TableCell className="whitespace-normal">{c}</TableCell></TableRow>
             ))}
           </TableBody>

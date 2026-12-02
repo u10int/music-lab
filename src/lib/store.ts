@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react"
 import { SPRINTS } from "@/data/sprints"
+import { PLAN_MIN, planWeek, planWeekOn, sessionsFromDays, slotOfWeekday } from "@/lib/sessions"
 
 /** Same shape as the original Push Sprint Tracker, so its JSON imports directly. */
 export interface RefTrack { id: string; track: string; borrow: string; url: string }
@@ -7,7 +8,7 @@ export interface ExportEntry { id: string; date: string; note: string }
 export interface PlanSection { id: string; name: string; bars: number; energy: number }
 export interface PlanLane { id: string; name: string; fx?: boolean; cells: Record<string, string> }
 export interface TrackPlan { title: string; tempo: number; sections: PlanSection[]; lanes: PlanLane[] }
-export interface Session { id: string; date: string; minutes: number; focus: string; note: string }
+export interface Session { id: string; date: string; minutes: number; focus: string; note: string; /** The plan session it was logged against ("s2-d5"). */ session?: string }
 export type LoopPart = "drums" | "bass" | "chords" | "lead"
 export interface LoopState {
   family: string
@@ -58,7 +59,9 @@ export interface Progress {
   doneAt: Record<string, string>
   /** Weekly review notes, keyed by the week's Monday. */
   reviews: Record<string, { well: string; hard: string; goal: string }>
-  /** Plan days marked done by hand, keyed by date. A day also counts as done once its planned minutes are logged. */
+  /** Plan sessions finished, in order ("s2-d5" → the date it was done). The next session is the one after the furthest done. */
+  sessionsDone?: Record<string, string>
+  /** Old: plan days marked done by date. Only read once, to move to sessionsDone. */
   daysDone?: Record<string, boolean>
   /** End-of-day reflections, keyed by date. */
   reflections?: Record<string, Reflection>
@@ -72,7 +75,7 @@ export interface Progress {
   retros?: Record<string, { well: string; change: string; carry: string; at: string }>
   /** Weekly challenges done, by plan week. */
   challenges?: Record<string, string>
-  /** Days of the week you practice (0 = Sunday). Other days are rest days and never count as missed. */
+  /** Old: days of the week you practised. Unused now that sessions aren't tied to days. */
   practiceDays?: number[]
 }
 export interface Reflection { clicked: string; hard: string; conf: Record<string, number> }
@@ -89,12 +92,24 @@ function nextMonday() {
 }
 const blank = (): Progress => ({ start: nextMonday(), done: {}, shipped: {}, log: {}, genre: "all", refs: {}, exports: [], ear: {}, push: "p3", sessions: [], cards: {}, plan: null, loops: [], notebook: [], skillSteps: {}, earDetail: {}, earDays: {}, doneAt: {}, reviews: {} })
 
+/** Day-based progress (before sessions) becomes sessions: each plan day that was done is that day's session. */
+function migrate(p: Progress): Progress {
+  if (p.sessionsDone) return p
+  const mins = new Map<string, number>()
+  for (const s of p.sessions ?? []) mins.set(s.date, (mins.get(s.date) ?? 0) + s.minutes)
+  const done = new Set(Object.entries(p.daysDone ?? {}).filter(([, v]) => v).map(([k]) => k))
+  for (const [iso, m] of mins) if (m >= PLAN_MIN[slotOfWeekday(new Date(iso + "T00:00:00").getDay())]) done.add(iso)
+  // Tag logged practice with the session its date used to be, so per-session minutes carry over.
+  const sessions = (p.sessions ?? []).map((x) => (x.session ? x : { ...x, session: Object.keys(sessionsFromDays(p.start, [x.date]))[0] }))
+  return { ...p, sessions, sessionsDone: sessionsFromDays(p.start, [...done]) }
+}
+
 const BASE_KEY = "music-lab-progress-v1"
 let KEY = BASE_KEY
 function load(): Progress {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return { ...blank(), ...JSON.parse(raw) }
+    if (raw) return migrate({ ...blank(), ...JSON.parse(raw) })
   } catch {
     /* private mode or bad JSON: start fresh */
   }
@@ -168,14 +183,14 @@ export function switchStorage(userId: string | null) {
 }
 /** Replace progress with data from the cloud without sending it back. */
 export function replaceProgress(p: Partial<Progress>) {
-  commit({ ...blank(), ...p }, false)
+  commit(migrate({ ...blank(), ...p }), false)
 }
 /** The guest progress saved in this browser before signing in, if any. */
 export function guestProgress(): Progress | null {
   try {
     const raw = localStorage.getItem(BASE_KEY)
     if (!raw) return null
-    const p = { ...blank(), ...JSON.parse(raw) } as Progress
+    const p = migrate({ ...blank(), ...JSON.parse(raw) } as Progress)
     const used = Object.keys(p.done).length || p.sessions.length || p.exports.length || Object.keys(p.ear).length || p.loops.length || p.notebook.length
     return used ? p : null
   } catch {
@@ -188,7 +203,7 @@ export function importProgress(json: string): string | null {
   try {
     const data = JSON.parse(json)
     if (!data || typeof data !== "object" || !("done" in data || "start" in data)) return "That file doesn't look like tracker progress."
-    commit({ ...blank(), ...data })
+    commit(migrate({ ...blank(), ...data }))
     return null
   } catch {
     return "Couldn't read that file. Pick a .json file exported from the tracker or this app."
@@ -200,12 +215,9 @@ export const resetProgress = () => commit(blank())
 /* ---------- Schedule helpers ---------- */
 export const TOTAL = SPRINTS.reduce((a, s) => a + s.skills.length + 1, 0)
 export const startDate = (p: Progress) => new Date(p.start + "T00:00:00")
+/** The plan week you're on, from the sessions you've finished (not the calendar). `day` is today's weekday. */
 export function currentWeek(p: Progress) {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const days = Math.floor((today.getTime() - startDate(p).getTime()) / 86400000)
-  if (days < 0) return { week: 0, day: -1 }
-  return { week: Math.floor(days / 7) + 1, day: today.getDay() }
+  return { week: planWeek(p), day: new Date().getDay() }
 }
 export const sprintForWeek = (w: number) => (w < 1 ? 0 : Math.min(5, Math.ceil(w / 2) - 1))
 export function weekStart(p: Progress, w: number) {
@@ -213,10 +225,8 @@ export function weekStart(p: Progress, w: number) {
   d.setDate(d.getDate() + (w - 1) * 7)
   return d
 }
-export function weekOf(p: Progress, iso: string) {
-  const days = Math.floor((new Date(iso + "T00:00:00").getTime() - startDate(p).getTime()) / 86400000)
-  return days < 0 ? 0 : Math.floor(days / 7) + 1
-}
+/** The plan week you were on, on a date. */
+export const weekOf = (p: Progress, iso: string) => planWeekOn(p, iso)
 export function countDone(p: Progress) {
   let n = 0
   for (const s of SPRINTS) {
@@ -277,6 +287,12 @@ function readPref<T>(k: string, initial: T): T {
 
 /* ---------- Practice stats ---------- */
 export const isoOf = (d: Date) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")
+/** Minutes logged against each plan session. */
+export function minutesBySession(p: Progress) {
+  const m = new Map<string, number>()
+  for (const s of p.sessions) if (s.session) m.set(s.session, (m.get(s.session) ?? 0) + s.minutes)
+  return m
+}
 export function minutesByDay(p: Progress) {
   const m = new Map<string, number>()
   for (const s of p.sessions) m.set(s.date, (m.get(s.date) ?? 0) + s.minutes)

@@ -1,7 +1,8 @@
 import { Link } from "react-router"
 import { SPRINTS } from "@/data/sprints"
-import { fmtDay, isoOf, minutesByDay, mondayOf, todayISO, weekStart, type Progress } from "@/lib/store"
+import { fmtDay, isoOf, minutesByDay, mondayOf, todayISO, type Progress } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import { currentIdx, PER_SPRINT, TOTAL_SESSIONS } from "@/lib/sessions"
 
 /** A progress ring. `value` is 0–1; children sit in the middle. */
 export function Ring({ value, size = 120, stroke = 10, label, children, className }: { value: number; size?: number; stroke?: number; label: string; children?: React.ReactNode; className?: string }) {
@@ -54,20 +55,21 @@ export function WeekStrip({ p }: { p: Progress }) {
   )
 }
 
-/** The 12 weeks as six colored sprint segments, with a marker on the current week. */
-export function SprintTimeline({ p, week }: { p: Progress; week: number }) {
+/** The plan as six colored sprint segments, filled by the sessions you've reached. */
+export function SprintTimeline({ p }: { p: Progress; week?: number }) {
+  const cur = currentIdx(p)
   return (
     <div className="space-y-2">
       <div className="relative grid grid-cols-6 gap-1">
         {SPRINTS.map((s, i) => {
-          const w1 = i * 2 + 1, part = week < w1 ? 0 : week >= w1 + 2 ? 1 : (week - w1 + 0.5) / 2
+          const part = Math.max(0, Math.min(1, (cur - i * PER_SPRINT) / PER_SPRINT)), isNow = cur >= i * PER_SPRINT && cur < (i + 1) * PER_SPRINT
           return (
-            <Link key={s.id} to={`/sprints/${s.n}`} aria-label={`Sprint ${s.n}: ${s.title}, weeks ${w1}–${w1 + 1}`}
+            <Link key={s.id} to={`/sprints/${s.n}`} aria-label={`Sprint ${s.n}: ${s.title}, ${Math.round(part * PER_SPRINT)} of ${PER_SPRINT} sessions`}
               className="group grid gap-1.5 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" style={{ ["--sc" as string]: `var(${s.c})` }}>
               <span className="relative h-2.5 overflow-hidden rounded-none bg-[color-mix(in_oklab,var(--sc)_22%,transparent)]">
                 <span className="absolute inset-y-0 left-0 rounded-none bg-[var(--sc)] transition-[width] duration-500" style={{ width: `${part * 100}%` }} />
               </span>
-              <span className={cn("truncate text-xs group-hover:underline", week >= w1 && week <= w1 + 1 ? "text-foreground font-semibold" : "text-muted-foreground")}>
+              <span className={cn("truncate text-xs group-hover:underline", isNow ? "text-foreground font-semibold" : "text-muted-foreground")}>
                 <span className="tabular-nums">{s.n}</span><span className="hidden sm:inline"> · {s.short}</span>
               </span>
             </Link>
@@ -75,8 +77,8 @@ export function SprintTimeline({ p, week }: { p: Progress; week: number }) {
         })}
       </div>
       <p className="text-muted-foreground flex justify-between text-xs tabular-nums">
-        <span>{fmtDay.format(weekStart(p, 1))}</span>
-        <span>{fmtDay.format(new Date(weekStart(p, 12).getTime() + 6 * 86400000))}</span>
+        <span>Session {Math.min(cur + 1, TOTAL_SESSIONS)} of {TOTAL_SESSIONS}</span>
+        <span>{Math.round((cur / TOTAL_SESSIONS) * 100)}% through the plan</span>
       </p>
     </div>
   )

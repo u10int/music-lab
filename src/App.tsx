@@ -62,7 +62,7 @@ function Layout() {
     if (keyParam !== null && /^\d+$/.test(keyParam) && +keyParam < 12) setPref("root", +keyParam)
     if (scaleParam && SCALES.some((s) => s.id === scaleParam)) setPref("scale", scaleParam)
   }, [keyParam, scaleParam])
-  const fromDay = q.get("from") === "today" ? q.get("day") : null
+  const fromDay = q.get("from") === "today" ? q.get("session") : null
   const fromToday = q.get("from") === "today"
   useEffect(() => {
     if (!keepsPlaying()) stop()
@@ -104,7 +104,7 @@ function Layout() {
           </header>
           <main className={cn("mx-auto w-full px-4 py-8 sm:px-6 lg:px-10 lg:py-10", /^\/notebook\/[^/]+$/.test(pathname) ? "max-w-[1600px]" : "max-w-6xl")}>
             {fromToday && pathname !== "/today" && (
-              <Link to={fromDay ? `/today?day=${fromDay}` : "/today"} className="text-muted-foreground mb-6 inline-flex items-center gap-1 text-sm hover:underline"><ArrowLeft className="size-4" />Back to {fromDay ? "that day’s" : "today’s"} plan</Link>
+              <Link to={fromDay ? `/today?session=${fromDay}` : "/today"} className="text-muted-foreground mb-6 inline-flex items-center gap-1 text-sm hover:underline"><ArrowLeft className="size-4" />Back to {fromDay ? "that session’s" : "today’s"} plan</Link>
             )}
             <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>
               <Outlet />

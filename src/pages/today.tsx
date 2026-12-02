@@ -6,7 +6,8 @@ import { TabSwitch } from "@/components/seg"
 import { Switch } from "@/components/ui/switch"
 import { useKey } from "@/components/key-picker"
 import { ListeningSheet, PlanLink, ProofBox, ReflectionCard, StuckPanel, WeeklyChallenge, YourWork } from "@/components/today/parts"
-import { buildDay, PLAN_MIN, SLOT } from "@/lib/day"
+import { buildDay, PLAN_MIN } from "@/lib/day"
+import { currentIdx, parseSession, PER_SPRINT, planDone, sessionAt, TOTAL_SESSIONS, type SessionRef } from "@/lib/sessions"
 import { PracticeTimer } from "@/components/practice-timer"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
@@ -15,48 +16,43 @@ import { SKILL_GUIDES } from "@/data/skill-guides"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { currentWeek, fmtMinutes, isoOf, minutesByDay, sprintForWeek, streaks, todayISO, uid, update, usePref, useProgress, weekStart, type Progress as Prog } from "@/lib/store"
+import { fmtDay, fmtMinutes, minutesBySession, streaks, todayISO, uid, update, usePref, useProgress, type Progress as Prog } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
-export { PLAN_MIN, SLOT }
-const DAY_LETTERS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-const isRest = (p: Prog, d: Date) => !!p.practiceDays && !p.practiceDays.includes(d.getDay())
+export { PLAN_MIN }
 
-const longDay = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" })
-/** A plan day is done once its planned minutes are logged, or it's marked done by hand. */
-export const dayDone = (p: Prog, iso: string, mins: Map<string, number>) => !!p.daysDone?.[iso] || (mins.get(iso) ?? 0) >= PLAN_MIN[SLOT[new Date(iso + "T00:00:00").getDay()][0]]
+/** A plan session is done once it's marked done (by hand, or by ticking off every step). */
+export const sessionDone = (p: Prog, key: string) => !!p.sessionsDone?.[key]
+const markSession = (key: string, on: boolean) => update((d) => { d.sessionsDone ??= {}; if (on) d.sessionsDone[key] = todayISO(); else delete d.sessionsDone[key] })
+const SHORT: Record<string, string> = { mon: "Learn", mid: "Practice", fri: "Reference", wknd: "Build" }
 
-/** The current sprint's 14 days: done, missed or still to come. Past days open so you can catch up. */
-function SprintDays({ p, w1, sel, onPick }: { p: Prog; w1: number; sel: string; onPick: (iso: string) => void }) {
-  const today = todayISO(), mins = minutesByDay(p)
-  const days = Array.from({ length: 14 }, (_, i) => {
-    const d = weekStart(p, w1)
-    d.setDate(d.getDate() + i)
-    const iso = isoOf(d)
-    return { iso, d, done: dayDone(p, iso, mins), future: iso > today, isToday: iso === today, rest: isRest(p, d) }
-  })
-  const missed = days.filter((x) => !x.future && !x.isToday && !x.done && !x.rest)
+/** The sprint's 14 sessions in order: done, skipped, next or still to come. Do them at your own pace. */
+function SprintSessions({ p, si, sel, cur, onPick }: { p: Prog; si: number; sel: string; cur: number; onPick: (key: string) => void }) {
+  const list = Array.from({ length: PER_SPRINT }, (_, i) => sessionAt(si * PER_SPRINT + i))
+  const done = list.filter((x) => sessionDone(p, x.key)).length
+  const skipped = list.filter((x) => x.idx < cur && !sessionDone(p, x.key))
   return (
     <section aria-labelledby="days-h" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="days-h" className="font-sans font-semibold">This sprint, day by day</h2>
+        <h2 id="days-h" className="font-sans font-semibold">This sprint, session by session</h2>
         <p className="text-muted-foreground text-sm">
-          {missed.length ? <>{missed.length} {missed.length === 1 ? "day" : "days"} to catch up. <button type="button" className="text-foreground underline" onClick={() => onPick(missed[missed.length - 1].iso)}>Open the latest</button>{missed.length >= 3 && <> or <button type="button" className="text-foreground underline" onClick={() => update((d) => { const st = new Date(d.start + "T00:00:00"); st.setDate(st.getDate() + 7); d.start = isoOf(st) })}>push the plan back a week</button></>}</> : "Nothing missed so far."}
+          {done} of {PER_SPRINT} done.{skipped.length > 0 && <> {skipped.length} skipped: <button type="button" className="text-foreground underline" onClick={() => onPick(skipped[0].key)}>open {skipped.length === 1 ? "it" : "the first"}</button> any time.</>} Take them at your own pace; the next one waits for you.
         </p>
       </div>
-      <ol className="grid grid-cols-7 gap-1 sm:grid-cols-14">
-        {days.map((x) => {
-          const state = x.done ? "done" : x.rest ? "rest day" : x.future ? "upcoming" : x.isToday ? "today" : "missed"
+      <ol className="grid grid-cols-7 gap-1">
+        {list.map((x) => {
+          const isDone = sessionDone(p, x.key), isNext = x.idx === cur
+          const state = isDone ? "done" : isNext ? "next" : x.idx < cur ? "skipped" : "upcoming"
           return (
-            <li key={x.iso}>
-              <button type="button" onClick={() => onPick(x.iso)} aria-current={x.iso === sel ? "date" : undefined}
-                aria-label={`${longDay.format(x.d)}: ${state}`}
-                className={cn("grid w-full gap-1 border px-1 py-2 text-center text-xs leading-tight tabular-nums transition-[background-color,border-color] duration-150 disabled:cursor-default",
-                  x.iso === sel ? "border-foreground bg-foreground text-background" : x.done ? "border-transparent bg-[color-mix(in_oklab,var(--c)_22%,transparent)] hover:border-foreground" : state === "missed" ? "border-dashed border-foreground/50 hover:border-foreground" : x.future ? "border-transparent text-muted-foreground hover:border-foreground/40" : "border-foreground/30 hover:border-foreground")}>
-                <span>{x.d.toLocaleDateString(undefined, { weekday: "short" })}</span>
-                <span className="text-base font-medium">{x.d.getDate()}</span>
+            <li key={x.key}>
+              <button type="button" onClick={() => onPick(x.key)} aria-current={x.key === sel ? "step" : undefined}
+                aria-label={`Session ${x.sprintDay}, ${x.slotName}: ${state}${isDone ? `, ${fmtDay.format(new Date(p.sessionsDone![x.key] + "T00:00:00"))}` : ""}`}
+                className={cn("grid w-full gap-1 border px-1 py-2 text-center text-xs leading-tight tabular-nums transition-[background-color,border-color] duration-150",
+                  x.key === sel ? "border-foreground bg-foreground text-background" : isDone ? "border-transparent bg-[color-mix(in_oklab,var(--c)_22%,transparent)] hover:border-foreground" : state === "skipped" ? "border-dashed border-foreground/50 hover:border-foreground" : isNext ? "border-foreground hover:bg-muted" : "border-transparent text-muted-foreground hover:border-foreground/40")}>
+                <span className="text-base font-medium">{x.sprintDay}</span>
+                <span className="truncate">{SHORT[x.slot]}</span>
                 <span className="flex h-3.5 items-center justify-center" aria-hidden="true">
-                  {x.done ? <Check className="size-3.5" /> : state === "missed" ? <span className="text-[10px]">Missed</span> : x.isToday ? <span className="text-[10px]">Today</span> : x.rest ? <span className="text-[10px]">Rest</span> : null}
+                  {isDone ? <Check className="size-3.5" /> : isNext ? <span className="text-[10px] font-semibold">Next</span> : state === "skipped" ? <span className="text-[10px]">Skipped</span> : null}
                 </span>
               </button>
             </li>
@@ -81,11 +77,9 @@ function CheckRow({ id, on, set, children, meta, link }: { id: string; on: boole
   )
 }
 
-/** Day options behind one button: the 30-minute version and which days you practice. */
-function DayOptions({ p, short, setShort }: { p: Prog; short: boolean; setShort: (v: boolean) => void }) {
+/** Session options behind one button: the 30-minute version. */
+function DayOptions({ short, setShort }: { short: boolean; setShort: (v: boolean) => void }) {
   const [open, setOpen] = useState(false)
-  const days = p.practiceDays ?? [0, 1, 2, 3, 4, 5, 6]
-  const toggleDay = (n: number) => update((d) => { const cur = d.practiceDays ?? [0, 1, 2, 3, 4, 5, 6]; d.practiceDays = cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n].sort() })
   return (
     <>
       <Button variant="ghost" size="sm" aria-expanded={open} aria-controls="day-options" onClick={() => setOpen(!open)}><Settings2 />Options{short ? " · 30 min" : ""}</Button>
@@ -95,16 +89,6 @@ function DayOptions({ p, short, setShort }: { p: Prog; short: boolean; setShort:
             <Switch checked={short} onCheckedChange={setShort} />
             <span><span className="font-medium">30-minute version.</span> <span className="text-muted-foreground">One warm-up and the first steps of the session.</span></span>
           </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm font-medium">Practice days</span>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Practice days">
-              {[1, 2, 3, 4, 5, 6, 0].map((n) => (
-                <button key={n} type="button" aria-pressed={days.includes(n)} onClick={() => toggleDay(n)}
-                  className={cn("h-8 min-w-11 border px-2 text-sm", days.includes(n) ? "border-foreground bg-foreground text-background" : "border-foreground/30 hover:border-foreground")}>{DAY_LETTERS[n]}</button>
-              ))}
-            </div>
-            <span className="text-muted-foreground text-sm">Other days are rest days and never count as missed.</span>
-          </div>
         </div>
       )}
     </>
@@ -125,26 +109,26 @@ export function TodayPage() {
   const p = useProgress()
   const today = todayISO()
   const [params, setParams] = useSearchParams()
-  const asked = params.get("day")
-  // Today, a past day you're catching up on, or a coming day to preview.
-  const sel = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : today
-  const isToday = sel === today, future = sel > today
-  const pick = (iso: string) => setParams((sp) => { if (iso === today) sp.delete("day"); else sp.set("day", iso); return sp })
-  const cur = currentWeek(p)
+  // Your next session, or one you open from the strip (a skipped one to catch up on, a done one, or a preview).
+  const cur = currentIdx(p), allDone = planDone(p)
+  const next = sessionAt(Math.min(cur, TOTAL_SESSIONS - 1))
+  const ref: SessionRef = parseSession(params.get("session")) ?? next
+  const sel = ref.key
+  const isToday = ref.idx === next.idx, future = ref.idx > cur
+  const pick = (key: string) => setParams((sp) => { if (key === next.key) sp.delete("session"); else sp.set("session", key); return sp })
   const { root, scale } = useKey()
   const [short, setShort] = usePref<boolean>("short-" + sel, false)
-  const D = buildDay(p, sel, { root, scale, short })
-  const { s, week, inPlan, slot, slotName, day, weekInSprint, sprintDay, plan, steps, warm, planMin } = D
-  const selDate = D.date
+  const D = buildDay(p, ref, { root, scale, short })
+  const { s, week, inPlan, slot, slotName, weekInSprint, sprintDay, plan, steps, warm, planMin } = D
   const [checks, setChecks] = usePref<Record<string, boolean>>("today-" + sel, {})
+  const markedDone = sessionDone(p, sel)
   const tick = (k: string, v: boolean) => {
     const next = { ...checks, [k]: v }
     setChecks(next)
-    // Checking off the last session step finishes the day.
-    if (v && k.startsWith("s-") && steps.length && steps.every((st) => next[st.id]) && !p.daysDone?.[sel]) update((d) => { d.daysDone ??= {}; d.daysDone[sel] = true })
+    // Checking off the last session step finishes the session.
+    if (v && k.startsWith("s-") && steps.length && steps.every((st) => next[st.id]) && !markedDone) markSession(sel, true)
   }
-  const minutes = minutesByDay(p).get(sel) ?? 0
-  const markedDone = !!p.daysDone?.[sel]
+  const minutes = minutesBySession(p).get(sel) ?? 0
   const { current } = streaks(p)
   const [mins, setMins] = useState(""), [note, setNote] = useState(""), [logged, setLogged] = useState<string | null>(null)
   const minsRef = useRef<HTMLInputElement>(null)
@@ -153,8 +137,11 @@ export function TodayPage() {
     e.preventDefault()
     const m = Math.round(Number(mins))
     if (!m || m < 1 || m > 600) return
-    update((d) => { d.sessions.push({ id: uid(), date: sel, minutes: m, focus: `Sprint ${s.n}: ${s.short}`, note: note.trim() }) })
-    setLogged(`Logged ${fmtMinutes(m)}${isToday ? "" : ` on ${longDay.format(selDate)}`}.`)
+    update((d) => {
+      d.sessions.push({ id: uid(), date: today, minutes: m, focus: `Sprint ${s.n}: ${s.short}`, note: note.trim(), session: sel })
+      if (minutes + m >= planMin) (d.sessionsDone ??= {})[sel] ??= today
+    })
+    setLogged(`Logged ${fmtMinutes(m)}.`)
     setMins("")
     setNote("")
   }
@@ -162,23 +149,24 @@ export function TodayPage() {
   const check = plan?.check ?? []
   const stepsDone = steps.filter((st) => checks[st.id]).length
   const warmDone = warm.filter((w) => checks[w.id]).length
-  const allSteps = steps.length > 0 && stepsDone === steps.length
   const total = [...warm, ...steps].reduce((a, x) => a + x.min, 0)
   const L = (link: { to: string; label: string }) => <PlanLink link={link} sel={sel} isToday={isToday} variant="ghost" />
-  const dayIsDone = markedDone || allSteps || minutes >= planMin
-  const practiceHref = `/today/practice${isToday ? "" : `?day=${sel}`}`
-  const title = isToday ? "Today" : future ? "Coming up" : "Catching up"
+  const dayIsDone = markedDone
+  const practiceHref = `/today/practice${isToday ? "" : `?session=${sel}`}`
+  const title = allDone && isToday ? "Plan complete" : isToday ? "Today" : markedDone ? "Looking back" : future ? "Coming up" : "Catching up"
+  const doneOn = markedDone ? fmtDay.format(new Date(p.sessionsDone![sel] + "T00:00:00")) : null
 
   const [wrap, setWrap] = usePref<"log" | "reflect" | "proof">("today-wrap", "log")
   return (
     <div className="space-y-10" style={{ ["--c" as string]: `var(${s.c})` }}>
       <PageHeader title={title}>
-        {longDay.format(selDate)}
-        {inPlan ? ` · Week ${week} of 12` : week < 1 ? " · The plan hasn't started yet" : " · The 12 weeks are done"}
-        {!isToday && <> · <button type="button" className="text-foreground inline-flex items-center gap-1 underline" onClick={() => pick(today)}><ArrowLeft className="size-3.5" />Back to today</button></>}
+        Session {ref.idx + 1} of {TOTAL_SESSIONS} · Week {week} of 12
+        {doneOn && ` · Done ${doneOn}`}
+        {allDone && isToday && " · You've finished every session. Revisit any of them below."}
+        {!isToday && <> · <button type="button" className="text-foreground inline-flex items-center gap-1 underline" onClick={() => pick(next.key)}><ArrowLeft className="size-3.5" />Back to your next session</button></>}
       </PageHeader>
 
-      {cur.week >= 1 && cur.week <= 12 && <SprintDays p={p} w1={sprintForWeek(cur.week) * 2 + 1} sel={sel} onPick={pick} />}
+      <SprintSessions p={p} si={ref.si} sel={sel} cur={cur} onPick={pick} />
 
       {/* The day at a glance, with the one thing to do next */}
       <section aria-labelledby="focus-h" className="border-y border-foreground py-6">
@@ -187,37 +175,38 @@ export function TodayPage() {
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <span aria-hidden="true" className="size-2.5 bg-[var(--c)]" />
               <Link to={`/sprints/${s.n}`} className="font-medium hover:underline">Sprint {s.n}: {s.title}</Link>
-              <span className="text-muted-foreground">· {slotName}{slot === "mid" ? ` · day ${day - 1} of 3` : ""} · about {fmtMinutes(total || planMin)}</span>
+              <span className="text-muted-foreground">· Session {sprintDay} of 14: {slotName} · about {fmtMinutes(total || planMin)}</span>
             </p>
             <h2 id="focus-h" className="max-w-3xl text-headline font-medium text-balance">{s.weeks[weekInSprint][slot]}</h2>
             {plan && <p className="text-lead max-w-2xl text-pretty"><span className="text-muted-foreground">By the end: </span>{plan.outcome}</p>}
             {plan?.variant && (
               <div className="max-w-2xl space-y-2 bg-muted/60 p-4">
-                <div className="flex flex-wrap gap-1.5" role="list" aria-label="This practice block's three days">
+                <div className="flex flex-wrap gap-1.5" role="list" aria-label="This practice block's three sessions">
                   {plan.variants.map((v, i) => (
-                    <span key={v.label} role="listitem" className={cn("border px-2 py-0.5 text-xs", i === day - 2 ? "border-foreground bg-foreground text-background" : "border-foreground/25 text-muted-foreground")}>{["Tue", "Wed", "Thu"][i]} · {v.label}</span>
+                    <span key={v.label} role="listitem" className={cn("border px-2 py-0.5 text-xs", i === ref.variantIdx ? "border-foreground bg-foreground text-background" : "border-foreground/25 text-muted-foreground")}>Practice {i + 1} · {v.label}</span>
                   ))}
                 </div>
-                <p className="text-sm text-pretty"><span className="font-medium">Today’s focus. </span>{plan.variant.focus}</p>
+                <p className="text-sm text-pretty"><span className="font-medium">This session’s focus. </span>{plan.variant.focus}</p>
               </div>
             )}
             {!future && plan && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-3 pt-2">
                 <Button size="lg" asChild><Link to={practiceHref}><Play className="fill-current" />{stepsDone ? "Continue in practice mode" : "Start practice mode"}</Link></Button>
-                <PracticeTimer compact label={inPlan ? `Sprint ${s.n} · Day ${sprintDay} of 14` : "Practice session"} onStop={(m) => { setMins(String(m)); setWrap("log"); requestAnimationFrame(() => minsRef.current?.focus()) }} />
-                <Button variant={markedDone ? "default" : "outline"} size="sm" aria-pressed={markedDone} onClick={() => update((d) => { d.daysDone ??= {}; d.daysDone[sel] = !markedDone })}><Check />{markedDone ? "Day done" : "Mark day done"}</Button>
-                <DayOptions p={p} short={short} setShort={setShort} />
+                <PracticeTimer compact label={`Sprint ${s.n} · Session ${sprintDay} of 14`} onStop={(m) => { setMins(String(m)); setWrap("log"); requestAnimationFrame(() => minsRef.current?.focus()) }} />
+                <Button variant={markedDone ? "default" : "outline"} size="sm" aria-pressed={markedDone} onClick={() => markSession(sel, !markedDone)}><Check />{markedDone ? "Session done" : "Mark session done"}</Button>
+                {markedDone && isToday === false && ref.idx + 1 === cur && cur < TOTAL_SESSIONS && <Button size="sm" variant="ghost" onClick={() => pick(next.key)}>Next session</Button>}
+                <DayOptions short={short} setShort={setShort} />
               </div>
             )}
-            {future && <p className="text-muted-foreground text-sm">A preview. Practice mode and logging open on the day.</p>}
+            {future && <p className="text-muted-foreground text-sm">A preview. It opens once you've finished the sessions before it. <button type="button" className="text-foreground underline" onClick={() => pick(next.key)}>Go to your next session</button></p>}
           </div>
           {!future && (
             <div className="flex items-center gap-5 lg:flex-col lg:gap-3">
-              <Ring value={markedDone ? 1 : minutes / planMin} size={120} stroke={10} label={`${minutes} of ${planMin} planned minutes${isToday ? " today" : ""}`}>
+              <Ring value={markedDone ? 1 : minutes / planMin} size={120} stroke={10} label={`${minutes} of ${planMin} planned minutes logged for this session`}>
                 <div className="space-y-1"><p className="text-stat font-medium tabular-nums">{minutes}</p><p className="text-muted-foreground text-xs">of {planMin} min</p></div>
               </Ring>
               <div className="space-y-0.5 text-sm lg:text-center">
-                <p className="font-medium">{dayIsDone ? (isToday ? "Today’s plan is done" : "This day is done") : `${stepsDone} of ${steps.length} steps`}</p>
+                <p className="font-medium">{dayIsDone ? "Session done" : `${stepsDone} of ${steps.length} steps`}</p>
                 <p className="text-muted-foreground">{current > 0 ? `${current}-day streak` : "No streak yet"}</p>
               </div>
             </div>
@@ -259,8 +248,8 @@ export function TodayPage() {
 
             {!future && (
               <section aria-labelledby="wrap-h" className="space-y-4">
-                <PartHead id="wrap-h" n={3} title="Wrap up" meta={dayIsDone ? "Day done" : undefined} />
-                <TabSwitch label="Wrap up" value={wrap} onChange={setWrap} options={[["log", "Log time"], ["reflect", p.reflections?.[sel] ? "Reflect ✓" : "Reflect"], ["proof", (p.proofs ?? []).some((x) => x.date === sel) ? "Proof ✓" : "Proof of work"]]} />
+                <PartHead id="wrap-h" n={3} title="Wrap up" meta={dayIsDone ? "Session done" : undefined} />
+                <TabSwitch label="Wrap up" value={wrap} onChange={setWrap} options={[["log", "Log time"], ["reflect", p.reflections?.[today] ? "Reflect ✓" : "Reflect"], ["proof", (p.proofs ?? []).some((x) => x.date === today) ? "Proof ✓" : "Proof of work"]]} />
                 {wrap === "log" && (
                   <div className="space-y-3">
                     <form onSubmit={log} className="grid items-end gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_auto]">
@@ -269,11 +258,11 @@ export function TodayPage() {
                       <Button type="submit" disabled={!Number(mins)}>Log session</Button>
                     </form>
                     {logged && <p className="text-sm" role="status">{logged} <button type="button" className="underline" onClick={() => setWrap("reflect")}>Reflect next</button>.</p>}
-                    <Caption>Stopping the timer fills in the minutes. Logged against Sprint {s.n} on {isToday ? "today" : longDay.format(selDate)}.</Caption>
+                    <Caption>Stopping the timer fills in the minutes. Logged today, against Sprint {s.n}, session {sprintDay}. Logging the session's planned minutes, or ticking off every step, marks it done.</Caption>
                   </div>
                 )}
-                {wrap === "reflect" && <ReflectionCard bare p={p} date={sel} skills={plan.skills.map((i) => ({ key: s.id + "-" + i, name: s.skills[i] }))} />}
-                {wrap === "proof" && <ProofBox bare p={p} date={sel} sprintId={s.id} titles={steps.map((st) => st.title!).filter(Boolean)} />}
+                {wrap === "reflect" && <ReflectionCard bare p={p} date={today} skills={plan.skills.map((i) => ({ key: s.id + "-" + i, name: s.skills[i] }))} />}
+                {wrap === "proof" && <ProofBox bare p={p} date={today} sprintId={s.id} titles={steps.map((st) => st.title!).filter(Boolean)} />}
               </section>
             )}
           </div>

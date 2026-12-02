@@ -5,10 +5,10 @@ import { theory } from "@/lib/theory"
 import { SPRINTS } from "@/data/sprints"
 import { synthExercise } from "@/data/synth-exercises"
 import { dueCards } from "@/lib/cards"
-import { currentWeek, sprintForWeek, todayISO, weekOf, type Progress } from "@/lib/store"
+import { type Progress } from "@/lib/store"
+import { PLAN_MIN, type SessionRef } from "@/lib/sessions"
 
-export const SLOT: Record<number, ["mon" | "mid" | "fri" | "wknd", string]> = { 1: ["mon", "Monday: learn"], 2: ["mid", "Practice day"], 3: ["mid", "Practice day"], 4: ["mid", "Practice day"], 5: ["fri", "Friday: reference"], 6: ["wknd", "Weekend: build"], 0: ["wknd", "Weekend: build"] }
-export const PLAN_MIN: Record<string, number> = { mon: 60, mid: 60, fri: 60, wknd: 150 }
+export { PLAN_MIN }
 
 export interface PlanItem { id: string; text: string; title?: string; min: number; link?: DayLink; tag?: "For you" | "In Live" | "From your retro" }
 
@@ -17,8 +17,8 @@ const EAR_LINK = (quiz: string) => (quiz.startsWith("mix-") ? "/labs/mixing" : q
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)
 
 /**
- * Everything the Today page and practice mode show for one date: the plan for
- * that sprint day in your key, a session step in Live, warm-ups that adapt to
+ * Everything the Today page and practice mode show for one plan session: its plan
+ * in your key, a session step in Live, warm-ups that adapt to
  * your weak spots, and help for when you're stuck. `short` trims it to about
  * 30 minutes.
  */
@@ -29,19 +29,13 @@ const rudimentLink = (text: string) => {
   return r ? { to: `/labs/drums?tab=rudiments&rudiment=${r[1]}`, label: "Rudiments" } : undefined
 }
 
-export function buildDay(p: Progress, sel: string, opts: { root: number; scale: string; short: boolean }) {
-  const today = todayISO(), isToday = sel === today
-  const week = isToday ? currentWeek(p).week : weekOf(p, sel)
-  const inPlan = week >= 1 && week <= 12
-  const si = sprintForWeek(week), s = SPRINTS[si]
-  const date = new Date(sel + "T00:00:00"), day = date.getDay()
-  const [slot, slotName] = SLOT[day]
-  const weekInSprint = inPlan ? (week - 1) % 2 : 0
-  const sprintDay = weekInSprint * 7 + ((day + 6) % 7) + 1
+export function buildDay(p: Progress, ref: SessionRef, opts: { root: number; scale: string; short: boolean }) {
+  const { si, sprintDay, weekInSprint, slot, slotName, day, variantIdx } = ref
+  const s = SPRINTS[si], week = si * 2 + weekInSprint + 1, inPlan = true
   const sc = SCALES.find((x) => x.id === opts.scale) ?? SCALES[0]
   const key = { name: `${theory(opts.root, sc.id).names[0]} ${sc.name.toLowerCase()}`, q: `key=${opts.root}&scale=${sc.id}` }
   const dayKey = `${s.id}-w${weekInSprint + 1}-${slot}`
-  const plan = dayPlan(s.id, (weekInSprint + 1) as 1 | 2, slot, slot === "mid" ? day - 2 : 0, key)
+  const plan = dayPlan(s.id, (weekInSprint + 1) as 1 | 2, slot, variantIdx, key)
 
   // The session: the plan's steps, then work in Live itself so the screen workflow keeps pace with Push:
   // a synth exercise on the days that have one, otherwise a short drill.
@@ -96,7 +90,7 @@ export function buildDay(p: Progress, sel: string, opts: { root: number; scale: 
   }
 
   return {
-    s, si, week, inPlan, slot, slotName, day, date, weekInSprint, sprintDay, dayKey, key,
+    s, si, week, inPlan, slot, slotName, day, weekInSprint, sprintDay, dayKey, key, ref,
     plan, steps, warm, live, synth,
     smaller: SMALLER[dayKey], stuck: STUCK[s.id],
     planMin: opts.short ? 30 : PLAN_MIN[slot],
