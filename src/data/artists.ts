@@ -41,12 +41,14 @@ export const ARTISTS: ArtistSheet[] = [
       { text: "Write a four-bar demo with stock Wavetable or Drift on a plain saw: chords and one melody only, no layers, in under 20 minutes.", link: { to: "/labs/sound-design#sound-odz-chords", label: "Bouncing saw chords" } },
       { text: "Slice a vocal phrase to a Drum Rack (Slice to New MIDI Track) and play a syncopated hook from the slices on Push.", link: { to: "/labs/sound-design#sound-odz-vocal", label: "Syncopated vocal chop" } },
       { text: "Put the chopped hook over a straight four-on-the-floor pattern, then try the marching tom pattern under it for the build.", link: { to: "/labs/sequencer?pattern=odz-march", label: "Marching drums" } },
-      { text: "Learn the six stroke roll on Push, then play it down three toms as the pickup into your next phrase.", link: { to: "/labs/drums#rudiments", label: "Rudiments" } },
+      { text: "Learn the six stroke roll on Push, then play it down three toms as the pickup into your next phrase.", link: { to: "/labs/drums?tab=rudiments&rudiment=six", label: "Six stroke roll" } },
+      { text: "Build a drumline over a half-time beat, “Loyal”-style: marching snare taps between backbeats, tenor runs and bass drum splits into each phrase.", link: { to: "/labs/drums?tab=drumline", label: "Drumline beats" } },
       { text: "Only once the demo works, add one layer for colour: a brass swell under the chords on the last bar of each phrase.", link: { to: "/labs/sound-design#sound-odz-brass", label: "Synth brass swell" } },
     ],
     listen: [
       { track: "Say My Name", year: 2014, why: "A chopped, pitched vocal used as the hook." },
       { track: "A Moment Apart", year: 2017, why: "Cinematic build, big layered drop." },
+      { track: "Loyal", year: 2018, why: "Played live for three years before release; brass intro into a heavy, drum-driven drop, performed with their drumline." },
       { track: "Higher Ground", year: 2017, why: "Written around a fan's a cappella demo, mostly in one session." },
     ],
     sources: [

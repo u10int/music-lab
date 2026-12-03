@@ -392,7 +392,7 @@ export function GenrePage() {
           ["drums", "Drums", (
             <Block key="drums" title="The groove" description={guide.groove}>
               {hasDrums ? <DrumPatterns only={g.id} /> : <Caption>No patterns of its own yet; the Recipes tab borrows drums from related genres.</Caption>}
-              {g.id === "odesza" && <Caption>The drumline snare, tom pickups and flammed claps come from drum rudiments: <Link className="underline underline-offset-2" to="/labs/drums#rudiments">learn them on the drums page</Link>.</Caption>}
+              {g.id === "odesza" && <Caption>The drumline snare, tom pickups and flammed claps come from drum rudiments: <Link className="underline underline-offset-2" to="/labs/drums?tab=drumline">see how drumline beats like “Loyal” are built</Link>, then <Link className="underline underline-offset-2" to="/labs/drums?tab=rudiments">learn the rudiments</Link>.</Caption>}
             </Block>
           )],
           ["sounds", `Sounds${sounds.length ? ` (${sounds.length})` : ""}`, (

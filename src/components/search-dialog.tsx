@@ -24,7 +24,7 @@ const PAGES: [string, string][] = [
   // Learn
   ["Scales and chords", "/labs/theory"], ["Circle of fifths", "/labs/theory?tab=circle"], ["Modes", "/labs/theory?tab=modes"], ["Borrowed chords", "/labs/theory?tab=borrowed"], ["Find the key", "/labs/theory?tab=find"],
   ["Play along", "/labs/play-along"], ["Ear training", "/labs/ear"], ["Rhythm dictation", "/labs/ear#rhythm"], ["Mixing ears", "/labs/ear#mixing-ears"], ["Sound design ears", "/labs/ear#sound-ears"],
-  ["Drums and rhythm", "/labs/drums"], ["Drum patterns", "/labs/drums?tab=patterns"], ["Drum rudiments", "/labs/drums?tab=rudiments"], ["ODESZA-style drums", "/labs/drums?tab=rudiments"], ["Timing trainer", "/labs/drums?tab=timing"], ["Slicing a loop", "/labs/drums?tab=slicing"],
+  ["Drums and rhythm", "/labs/drums"], ["Drum patterns", "/labs/drums?tab=patterns"], ["Drum rudiments", "/labs/drums?tab=rudiments"], ["Drumline beats (ODESZA, Loyal)", "/labs/drums?tab=drumline"], ["Timing trainer", "/labs/drums?tab=timing"], ["Slicing a loop", "/labs/drums?tab=slicing"],
   ["Sound design", "/labs/sound-design"], ["Genre sounds", "/labs/sound-design?tab=sounds"], ["Effect recipes", "/labs/sound-design?tab=effects"], ["Patch library", "/labs/sound-design?tab=patches"], ["Synth basics", "/labs/sound-design?tab=basics"], ["Synth playground", "/labs/sound-design?tab=basics"], ["Your synths", "/labs/sound-design?tab=synths"],
   ["Mixing", "/labs/mixing"], ["Fix the mix", "/labs/mixing#fix-mix"], ["Instrument ranges", "/labs/mixing"], ["Sidechain", "/labs/mixing"],
   // Reference

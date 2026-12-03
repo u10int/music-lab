@@ -16,7 +16,7 @@ import { SYNTH_PATCHES } from "@/data/synth-patches"
 import { ConceptDemos, SignalFlow, SynthGuides } from "@/components/labs/synth-school"
 import { FxLibrary } from "@/components/labs/fx-recipes"
 import { Rudiments } from "@/components/labs/rudiments"
-import { OdeszaDrums } from "@/components/labs/odesza-drums"
+import { DrumlineStudy } from "@/components/labs/drumline"
 import { FX_RECIPES } from "@/data/fx-recipes"
 import { GENRE_SOUNDS } from "@/data/genre-sounds"
 import { PATTERNS } from "@/data/patterns"
@@ -107,17 +107,16 @@ export function SoundDesignLab() {
 export function DrumsLab() {
   return (
     <div className="space-y-10">
-      <PageHeader title="Drums and rhythm">Drum patterns for every genre, rudiments and the ODESZA-style moves built from them, a timing trainer for finger drumming, and how Simpler slices a loop onto pads.</PageHeader>
-      <UrlTabs label="Drums and rhythm sections" anchors={[["pat-", "patterns"], ["rudiments", "rudiments"]]} tabs={[
+      <PageHeader title="Drums and rhythm">Drum patterns for every genre, rudiments, drumline beats like ODESZA's, a timing trainer for finger drumming, and how Simpler slices a loop onto pads.</PageHeader>
+      <UrlTabs label="Drums and rhythm sections" anchors={[["pat-", "patterns"], ["rudiments", "rudiments"], ["drumline", "drumline"]]} tabs={[
         ["patterns", "Patterns", <Block key="patterns" title="Drum pattern library" description={`${PATTERNS.length} patterns across ${new Set(PATTERNS.map((x) => x.family)).size} genres, one or two bars of 16ths each. Play one, then program it on Push or load it into the step sequencer.`}><DrumPatterns /></Block>],
         ["rudiments", "Rudiments", (
-          <div key="rudiments" className="space-y-12">
-            <Block title="ODESZA-style drums and the rudiments behind them" description="Four drum moves this style leans on, each built from a rudiment. Hear the move in a groove, then learn the rudiment below."><OdeszaDrums /></Block>
-            <div id="rudiments" className="scroll-mt-20">
-              <Block title="Rudiments" description="The sticking patterns drummers learn first: rolls, diddles, flams and drags, 12 of the Percussive Arts Society’s 40. Each one shows which hand plays, which strokes are accents, and where it turns up in a track. Play along on Push to practise them."><Rudiments /></Block>
-            </div>
+          <div key="rudiments" id="rudiments" className="scroll-mt-20 space-y-4">
+            <Block title="Rudiments" description="The sticking patterns drummers learn first: rolls, diddles, flams and drags, 12 of the Percussive Arts Society’s 40. Each one shows which hand plays, which strokes are accents, and where it turns up in a track. Play along on Push to practise them."><Rudiments /></Block>
+            <More to="/labs/drums?tab=drumline">drumline beats, where these rudiments turn into ODESZA-style drums</More>
           </div>
         )],
+        ["drumline", "Drumline", <div key="drumline" id="drumline" className="scroll-mt-20"><DrumlineStudy /></div>],
         ["timing", "Timing", <Block key="timing" title="Timing trainer" description="Play along to a click on Push, a keyboard or your computer keys. Each hit shows how early or late it landed, so you can tighten up your finger drumming."><TimingTrainer /></Block>],
         ["slicing", "Slicing", (
           <div key="slicing" className="space-y-6">

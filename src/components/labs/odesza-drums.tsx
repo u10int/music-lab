@@ -4,7 +4,6 @@ import { toggle } from "@/audio/playback"
 import { Caption } from "@/components/page"
 import { PlayButton } from "@/components/play-button"
 import { Button } from "@/components/ui/button"
-import { setPref } from "@/lib/store"
 
 type Sched = (c: BaseAudioContext, out: AudioNode, t0: number) => number
 const at16 = (bpm: number) => 60 / bpm / 4
@@ -95,10 +94,6 @@ const MOVES: { id: string; title: string; rudiments: [string, string][]; text: s
 ]
 
 export function OdeszaDrums() {
-  const pick = (id: string) => {
-    setPref("rudiment", id)
-    document.getElementById("rudiments")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })
-  }
   return (
     <div className="space-y-6">
       <ul className="grid border-t border-l lg:grid-cols-2">
@@ -108,7 +103,7 @@ export function OdeszaDrums() {
             <p className="text-sm text-pretty">{m.text}</p>
             <p className="text-muted-foreground text-sm">
               Rudiment{m.rudiments.length > 1 ? "s" : ""}:{" "}
-              {m.rudiments.map(([id, name], i) => <span key={id}>{i > 0 && ", "}<button type="button" onClick={() => pick(id)} className="text-foreground underline underline-offset-2">{name}</button></span>)}
+              {m.rudiments.map(([id, name], i) => <span key={id}>{i > 0 && ", "}<Link to={`/labs/drums?tab=rudiments&rudiment=${id}`} className="text-foreground underline underline-offset-2">{name}</Link></span>)}
             </p>
             <div className="mt-auto flex flex-wrap gap-2">
               {m.play.map(([label, fn]) => <PlayButton key={label} id={`odz-move-${m.id}-${label}`} label={label} onPlay={() => toggle(`odz-move-${m.id}-${label}`, 4, fn)} />)}

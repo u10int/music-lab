@@ -1,6 +1,6 @@
 /** Small Web Audio engine shared by every interactive part of the app. */
 export type OscType = OscillatorType
-export type DrumKind = "kick" | "snare" | "clap" | "hat" | "ohat" | "shaker" | "rim" | "tom" | "ride" | "cowbell"
+export type DrumKind = "kick" | "snare" | "clap" | "hat" | "ohat" | "shaker" | "rim" | "tom" | "ride" | "cowbell" | "msnare" | "bassdrum" | "crash"
 export interface ToneOptions {
   wave?: OscType
   env?: { a: number; d: number; s: number; r: number }
@@ -184,6 +184,52 @@ export function drum(c: BaseAudioContext, out: AudioNode, t: number, kind: DrumK
       tn.start(t)
       tn.stop(t + 0.12)
     }
+  } else if (kind === "msnare") {
+    // Marching snare: cranked tight, so it's high, dry and cracks rather than rings.
+    const n = noiseSrc(c, t, 0.15), bp = c.createBiquadFilter(), hp = c.createBiquadFilter()
+    bp.type = "bandpass"
+    bp.frequency.value = 3400 * tune
+    bp.Q.value = 0.8
+    hp.type = "highpass"
+    hp.frequency.value = 900
+    n.connect(hp)
+    hp.connect(bp)
+    bp.connect(g)
+    g.gain.setValueAtTime(0.75 * vel, t)
+    g.gain.exponentialRampToValueAtTime(0.12 * vel, t + 0.025)
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.11)
+    const tn = c.createOscillator(), tg = c.createGain()
+    tn.type = "triangle"
+    tn.frequency.setValueAtTime(520 * tune, t)
+    tn.frequency.exponentialRampToValueAtTime(380 * tune, t + 0.03)
+    tg.gain.setValueAtTime(0.3 * vel, t)
+    tg.gain.exponentialRampToValueAtTime(0.001, t + 0.05)
+    tn.connect(tg)
+    tg.connect(out)
+    tn.start(t)
+    tn.stop(t + 0.06)
+  } else if (kind === "bassdrum") {
+    // Marching bass drum: a tuned, felt-mallet boom. `tune` picks which drum in the line (1 = middle).
+    const o = c.createOscillator(), n = noiseSrc(c, t, 0.02), lp = c.createBiquadFilter()
+    o.type = "sine"
+    o.frequency.setValueAtTime(115 * tune, t)
+    o.frequency.exponentialRampToValueAtTime(78 * tune, t + 0.12)
+    lp.type = "lowpass"
+    lp.frequency.value = 1800
+    n.connect(lp)
+    lp.connect(g)
+    o.connect(g)
+    decay(0.85, 0.32)
+    o.start(t)
+    o.stop(t + 0.35)
+  } else if (kind === "crash") {
+    const n = noiseSrc(c, t, 1.4), hp = c.createBiquadFilter()
+    hp.type = "highpass"
+    hp.frequency.value = 4200
+    n.connect(hp)
+    hp.connect(g)
+    g.gain.setValueAtTime(0.32 * vel, t)
+    g.gain.exponentialRampToValueAtTime(0.001, t + 1.3)
   } else if (kind === "rim") {
     const o = c.createOscillator(), bp = c.createBiquadFilter(), n = noiseSrc(c, t, 0.03)
     o.type = "triangle"
