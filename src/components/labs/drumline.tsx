@@ -1,216 +1,450 @@
+import { useState } from "react"
 import { Link } from "react-router"
+import { Check } from "lucide-react"
 import { drum, type DrumKind } from "@/audio/engine"
-import { toggle } from "@/audio/playback"
-import { HowToSteps } from "@/components/labs/how-to-steps"
+import { setPos, toggle, usePos } from "@/audio/playback"
 import { OdeszaDrums } from "@/components/labs/odesza-drums"
 import { Block, Caption } from "@/components/page"
 import { PlayButton } from "@/components/play-button"
+import { Button } from "@/components/ui/button"
 import { refUrl } from "@/data/genre-guide"
+import { setupSteps, TECHNIQUES } from "@/data/sound-howto"
+import { usePref } from "@/lib/store"
+import { cn } from "@/lib/utils"
 
-type Sched = (c: BaseAudioContext, out: AudioNode, t0: number) => number
 const s16 = (bpm: number) => 60 / bpm / 4
 /** Tiny, repeatable variation so taps sound played. */
 const wob = (i: number) => 0.9 + 0.2 * (((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1)
 
 /**
- * One line of a drumline part, one character per 16th:
- *   X accent · x tap · g ghost · f flam (grace note, then accent) · d diddle (two 32nds) · t triplet burst (three in the 16th) · - rest
- * For tenors and bass drums, a digit picks the drum instead (1 = highest), played as an accent; lowercase letters a–e are the same drums played soft.
+ * A lane is one part, one character per 16th:
+ *   X accent · x tap · g ghost · f flam (grace note, then accent) · d diddle (two 32nds) · t triplet burst · - rest
+ * On pitched lanes (tenors, bass drums) a digit picks the drum (1 = highest), played as an accent.
  */
-function line(c: BaseAudioContext, out: AudioNode, t0: number, s: number, kind: DrumKind, notes: string, tunes: number[] = [1]) {
-  ;[...notes.replace(/ /g, "")].forEach((ch, i) => {
+interface Lane { name: string; kinds: DrumKind[]; notes: string; tunes?: number[] }
+
+function playLane(c: BaseAudioContext, out: AudioNode, t0: number, s: number, l: Lane) {
+  ;[...l.notes].forEach((ch, i) => {
     const t = t0 + i * s, v = wob(i)
-    if (ch === "-") return
-    if (/[1-9]/.test(ch)) return drum(c, out, t, kind, 0.95 * v, tunes[+ch - 1] ?? 1)
-    if (/[a-e]/.test(ch)) return drum(c, out, t, kind, 0.4 * v, tunes[ch.charCodeAt(0) - 97] ?? 1)
-    if (ch === "X") drum(c, out, t, kind, 1)
-    else if (ch === "x") drum(c, out, t, kind, 0.45 * v)
-    else if (ch === "g") drum(c, out, t, kind, 0.2 * v)
-    else if (ch === "f") { drum(c, out, t - 0.022, kind, 0.3 * v); drum(c, out, t, kind, 1) }
-    else if (ch === "d") { drum(c, out, t, kind, 0.45 * v); drum(c, out, t + s / 2, kind, 0.42 * v) }
-    else if (ch === "t") for (let k = 0; k < 3; k++) drum(c, out, t + (k * s) / 3, kind, (0.35 + k * 0.1) * v)
+    for (const kind of l.kinds) {
+      if (ch === "-") continue
+      if (/[1-9]/.test(ch)) drum(c, out, t, kind, 0.95 * v, l.tunes?.[+ch - 1] ?? 1)
+      else if (ch === "X") drum(c, out, t, kind, 1)
+      else if (ch === "x") drum(c, out, t, kind, 0.45 * v)
+      else if (ch === "g") drum(c, out, t, kind, 0.2 * v)
+      else if (ch === "f") { drum(c, out, t - 0.022, kind, 0.3 * v); drum(c, out, t, kind, 1) }
+      else if (ch === "d") { drum(c, out, t, kind, 0.45 * v); drum(c, out, t + s / 2, kind, 0.42 * v) }
+      else if (ch === "t") for (let k = 0; k < 3; k++) drum(c, out, t + (k * s) / 3, kind, (0.35 + k * 0.1) * v)
+    }
   })
 }
 
 const TENOR = [1.75, 1.45, 1.2, 0.98], BASS = [1.45, 1.22, 1.0, 0.84, 0.7]
+const SN = (notes: string): Lane => ({ name: "Snares", kinds: ["msnare"], notes })
+const TN = (notes: string): Lane => ({ name: "Tenors", kinds: ["tom"], notes, tunes: TENOR })
+const BD = (notes: string): Lane => ({ name: "Bass drums", kinds: ["bassdrum"], notes, tunes: BASS })
+const CY = (notes: string): Lane => ({ name: "Cymbals", kinds: ["crash"], notes })
 
-/** Just the snare line: accents, taps, diddles and flams, the way a snare line plays a cadence. */
-const snares: Sched = (c, out, t0) => {
-  const s = s16(116)
-  line(c, out, t0, s, "msnare", "X-x-dxX-x-dxX-d-  f-x-f-x-ddddX---")
-  return 32 * s + 0.4
-}
-/** Tenors: one player, four drums, a run that sweeps high to low and back. */
-const tenors: Sched = (c, out, t0) => {
-  const s = s16(116)
-  line(c, out, t0, s, "tom", "1-2-3-4-1234 4321  1-1-2-2-3434 1-4-", TENOR)
-  return 32 * s + 0.4
-}
-/** Bass drums: five players, each one pitch, passing a line down the drums (a "split"). */
-const bass: Sched = (c, out, t0) => {
-  const s = s16(116)
-  line(c, out, t0, s, "bassdrum", "1---3---2-4-5---  12345---54321---", BASS)
-  return 32 * s + 0.4
-}
-/** All four sections together: a short cadence. */
-const cadence: Sched = (c, out, t0) => {
-  const s = s16(116)
-  for (let rep = 0; rep < 2; rep++) {
-    const b = t0 + rep * 32 * s
-    line(c, out, b, s, "msnare", "X-x-dxX-x-dxX-d- f-x-f-x-ddddX---")
-    line(c, out, b, s, "tom", "--------1-2-3-4- ----------1234--", TENOR)
-    line(c, out, b, s, "bassdrum", "3-------3-----3- 1---5-------12--", BASS)
-    drum(c, out, b, "crash", rep ? 0.7 : 1)
-  }
-  return 64 * s + 1
+/** Play bars of lanes in a row and move the playhead along them. */
+function playBars(id: string, bpm: number, bars: Lane[][], tail = 1) {
+  const s = s16(bpm), len = bars.reduce((a, b) => a + Math.max(...b.map((l) => l.notes.length)), 0)
+  toggle(id, len * s + tail, (c, out, t0) => {
+    let t = t0
+    for (const bar of bars) {
+      for (const l of bar) playLane(c, out, t, s, l)
+      t += Math.max(...bar.map((l) => l.notes.length)) * s
+    }
+    return len * s + tail
+  }, (el) => setPos(el < 0 || el > len * s ? -1 : Math.floor(el / s)))
 }
 
-/** A half-time trap drop with a drumline on top: the big-room version of the sound. */
-const trapDrop: Sched = (c, out, t0) => {
-  const s = s16(140)
-  for (let bar = 0; bar < 4; bar++) {
-    const b = t0 + bar * 16 * s, last = bar === 3
-    line(c, out, b, s, "kick", "X-----X---X-----")
-    // The backbeat: a clap and a snare, stacked with an accented marching snare, on beat 3.
-    line(c, out, b, s, "clap", "--------X-------")
-    line(c, out, b, s, "snare", "--------X-------")
-    line(c, out, b, s, "msnare", last ? "g-g-x-g-X-ddtttt" : bar % 2 ? "g-gxg-x-X-g-ggdg" : "g-g-gxg-X-gxg-g-")
-    line(c, out, b, s, "hat", bar % 2 ? "x-x-x-x-x-xtx-tt" : "x-x-x-x-x-x-x-x-")
-    // Bass drums hit with the kick, a little louder on the downbeat; a split down the drums at the end.
-    line(c, out, b, s, "bassdrum", last ? "3-----3---12345-" : "3-----3---3-----", BASS)
-    if (last) line(c, out, b, s, "tom", "------------1234", TENOR)
-    if (bar === 0) drum(c, out, b, "crash", 0.9)
-  }
-  drum(c, out, t0 + 64 * s, "kick", 1); drum(c, out, t0 + 64 * s, "crash", 1)
-  return 65 * s + 1
+/** A lane drawn as cells: height for loudness, two marks for a diddle, a dot's height for which drum. */
+function LaneRow({ lane, step, compact }: { lane: Lane; step: number; compact?: boolean }) {
+  const pitched = !!lane.tunes, n = lane.tunes?.length ?? 1
+  return (
+    <div className={cn("grid min-w-0 items-center gap-2", lane.name && "grid-cols-[5.5rem_minmax(0,1fr)]")}>
+      {lane.name && <span className="text-muted-foreground truncate text-xs">{lane.name}</span>}
+      <div className="grid gap-px" style={{ gridTemplateColumns: `repeat(${lane.notes.length}, minmax(0, 1fr))` }}>
+        {[...lane.notes].map((ch, i) => {
+          const on = i === step
+          return (
+            <span key={i} aria-hidden="true"
+              className={cn("relative flex items-end overflow-hidden", compact ? "h-6" : "h-8", i % 4 === 0 ? "bg-foreground/[0.09]" : "bg-foreground/[0.04]", on && "bg-[color-mix(in_oklab,var(--c,var(--foreground))_30%,transparent)]")}>
+              {pitched && /[1-9]/.test(ch) ? (
+                <span className="absolute inset-x-[18%] h-[3px] bg-foreground" style={{ top: `${12 + ((+ch - 1) / Math.max(1, n - 1)) * 70}%` }} />
+              ) : ch === "X" || ch === "f" ? (
+                <>
+                  {ch === "f" && <span className="absolute bottom-0 left-0 h-[35%] w-[18%] bg-foreground/50" />}
+                  <span className={cn("h-full bg-foreground", ch === "f" ? "ml-[24%] w-[76%]" : "w-full")} />
+                </>
+              ) : ch === "x" ? <span className="h-[55%] w-full bg-foreground/70" />
+                : ch === "g" ? <span className="h-[28%] w-full bg-foreground/40" />
+                : ch === "d" ? <span className="flex h-[55%] w-full gap-px"><span className="flex-1 bg-foreground/70" /><span className="flex-1 bg-foreground/70" /></span>
+                : ch === "t" ? <span className="flex h-[45%] w-full gap-px"><span className="flex-1 bg-foreground/50" /><span className="flex-1 bg-foreground/60" /><span className="flex-1 bg-foreground/70" /></span>
+                : null}
+            </span>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function Legend() {
+  const sw = "inline-block w-2.5 bg-foreground"
+  return (
+    <p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="How to read the grids">
+      <span className="inline-flex items-end gap-1.5"><i className={cn(sw, "h-3")} />Accent</span>
+      <span className="inline-flex items-end gap-1.5"><i className={cn(sw, "h-2 opacity-70")} />Tap</span>
+      <span className="inline-flex items-end gap-1.5"><i className={cn(sw, "h-1 opacity-40")} />Ghost</span>
+      <span className="inline-flex items-end gap-1.5"><i className="inline-flex h-2 gap-px"><i className="w-1 bg-foreground/70" /><i className="w-1 bg-foreground/70" /></i>Diddle (two 32nds)</span>
+      <span className="inline-flex items-center gap-1.5"><i className="inline-block h-[3px] w-2.5 bg-foreground" />Which drum: higher line, higher drum</span>
+      <span>Each cell is a 16th; shaded columns are the beats.</span>
+    </p>
+  )
+}
+
+// ---------- The four sections ----------
+
+const SECTIONS: { id: string; name: string; role: string; inTrack: string; lane: Lane }[] = [
+  { id: "snares", name: "Snares", lane: SN("X-x-dxX-x-dxX-d-f-x-f-x-ddddX---"),
+    role: "Tight, high snares that carry the rudiments: accents, taps, rolls and flams.",
+    inTrack: "A dry marching snare sample with lots of velocity change. Layer two so it sounds like a section." },
+  { id: "tenors", name: "Tenors", lane: TN("1-2-3-4-123443211-1-2-2-34341-4-"),
+    role: "One player, four tuned drums. Melodic runs that sweep around them.",
+    inTrack: "Four toms tuned high to low on four pads. A run down them is the classic pickup." },
+  { id: "bass", name: "Bass drums", lane: BD("1---3---2-4-5---12345---54321---"),
+    role: "Five players, one pitch each. Lines pass down the drums like a melody (a “split”).",
+    inTrack: "Five tuned low drums. Double the kick for weight, or split a run into a drop." },
+  { id: "cymbals", name: "Cymbals", lane: CY("X-------X-------X-----------X---"),
+    role: "Crashes on big accents that mark the start of a phrase.",
+    inTrack: "One crash on the first beat of a drop. Rare, so it stays an event." },
+]
+
+function SectionCard({ x }: { x: (typeof SECTIONS)[number] }) {
+  const id = `dl-${x.id}`, step = usePos(id)
+  return (
+    <li className="flex flex-col gap-3 border-r border-b p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="font-semibold">{x.name}</h3>
+        <PlayButton id={id} label="Hear it" onPlay={() => playBars(id, 116, [[x.lane]], 1)} />
+      </div>
+      <p className="text-sm text-pretty">{x.role}</p>
+      <LaneRow lane={{ ...x.lane, name: "" }} step={step} compact />
+      <p className="text-muted-foreground mt-auto text-sm text-pretty">{x.inTrack}</p>
+    </li>
+  )
+}
+
+const CADENCE: Lane[] = [SN("X-x-dxX-x-dxX-d-f-x-f-x-ddddX---"), TN("--------1-2-3-4-----------1234--"), BD("3-------3-----3-1---5-------12--"), CY("X-------------------------------")]
+
+function Cadence() {
+  const step = usePos("dl-cadence")
+  return (
+    <div className="space-y-3 border p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <div>
+          <h3 className="font-semibold">All four together: a cadence</h3>
+          <p className="text-muted-foreground text-sm">Snares lead, tenors answer, bass drums mark the accents, a cymbal starts the phrase.</p>
+        </div>
+        <PlayButton id="dl-cadence" label="Hear the cadence" onPlay={() => playBars("dl-cadence", 116, [CADENCE, CADENCE.map((l) => (l.name === "Cymbals" ? CY("-".repeat(32)) : l))], 1)} />
+      </div>
+      <div className="space-y-1.5">{CADENCE.map((l) => <LaneRow key={l.name} lane={l} step={step % 32} />)}</div>
+    </div>
+  )
+}
+
+// ---------- The drop ----------
+
+const KICK: Lane = { name: "Kick", kinds: ["kick"], notes: "X-----X---X-----" }
+const BACK: Lane = { name: "Snare + clap", kinds: ["snare", "clap"], notes: "--------X-------" }
+const HAT = (notes: string): Lane => ({ name: "Hats", kinds: ["hat"], notes })
+const DROP: Lane[][] = [
+  [KICK, BACK, SN("g-g-gxg-X-gxg-g-"), HAT("x-x-x-x-x-x-x-x-"), BD("3-----3---3-----"), TN("----------------"), CY("X---------------")],
+  [KICK, BACK, SN("g-gxg-x-X-g-ggdg"), HAT("x-x-x-x-x-xtx-tt"), BD("3-----3---3-----"), TN("----------------"), CY("----------------")],
+  [KICK, BACK, SN("g-g-gxg-X-gxg-g-"), HAT("x-x-x-x-x-x-x-x-"), BD("3-----3---3-----"), TN("----------------"), CY("----------------")],
+  [KICK, BACK, SN("g-g-x-g-X-ddtttt"), HAT("x-x-x-x-x-xtx-tt"), BD("3-----3---12345-"), TN("------------1234"), CY("----------------")],
+]
+const DROP_NOTES: [string, string][] = [
+  ["The stack on beat 3", "Kick, clap, snare and a marching snare accent hit together. That's the half-time backbeat."],
+  ["Taps in between", "Quiet marching-snare taps and diddles fill the gaps, so a trap beat feels like a drumline."],
+  ["Weight under the kick", "A bass drum doubles every kick. It's felt more than heard."],
+  ["The turnaround", "In bar 4, the bass drums split down all five drums and the tenors run down with them, into the next phrase."],
+]
+
+function Drop() {
+  const playing = usePos("dl-drop"), [sel, setSel] = useState(0)
+  const bar = playing >= 0 ? Math.min(3, Math.floor(playing / 16)) : sel
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <PlayButton id="dl-into" label="Roll into the drop" onPlay={() => toggle("dl-into", 4, intoDrop)} />
+        <PlayButton id="dl-drop" label="Play the drop" primary onPlay={() => playBars("dl-drop", 140, [...DROP, [{ ...KICK, notes: "X" }, { ...CY("X") }]], 1)} />
+        <span className="text-muted-foreground text-sm">140 BPM, half-time. Written for this app to show the technique.</span>
+      </div>
+      <div className="space-y-3 border p-5">
+        <div role="tablist" aria-label="Bar" className="flex gap-5 border-b">
+          {DROP.map((_, i) => (
+            <button key={i} type="button" role="tab" aria-selected={bar === i} onClick={() => setSel(i)}
+              className={cn("-mb-px border-b-2 pb-2 text-sm transition-[border-color] duration-150", bar === i ? "border-foreground font-medium" : "text-muted-foreground border-transparent hover:text-foreground")}>
+              Bar {i + 1}{i === 3 ? ": turnaround" : ""}
+            </button>
+          ))}
+        </div>
+        <div className="space-y-1.5">{DROP[bar].map((l) => <LaneRow key={l.name} lane={l} step={playing >= 0 ? playing - bar * 16 : -1} />)}</div>
+      </div>
+      <ol className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+        {DROP_NOTES.map(([t, d], i) => (
+          <li key={t} className="space-y-1">
+            <p className="text-sm font-semibold"><span className="text-muted-foreground tabular-nums">{i + 1}. </span>{t}</p>
+            <p className="text-muted-foreground text-sm text-pretty">{d}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="text-sm">The roll into the drop is a <Link className="underline" to="/labs/drums?tab=rudiments&rudiment=double">double stroke roll</Link> getting louder. Practise it on the Rudiments tab.</p>
+    </div>
+  )
 }
 
 /** The drumline playing into a drop: a snare roll that gets louder, tenors underneath, then the hit. */
-const intoDrop: Sched = (c, out, t0) => {
+const intoDrop = (c: BaseAudioContext, out: AudioNode, t0: number) => {
   const s = s16(140)
   for (let bar = 0; bar < 2; bar++) {
     const b = t0 + bar * 16 * s
     for (let i = 0; i < 16; i++) {
       const prog = (bar * 16 + i) / 32
-      // Doubles as 32nds: a buzzing roll, swelling up.
       drum(c, out, b + i * s, "msnare", 0.2 + 0.7 * prog)
       drum(c, out, b + (i + 0.5) * s, "msnare", 0.17 + 0.65 * prog)
     }
-    line(c, out, b, s, "bassdrum", bar ? "3---3---3-3-3333" : "3-------3-------", BASS)
-    if (bar) line(c, out, b, s, "tom", "--------12341234", TENOR)
+    playLane(c, out, b, s, BD(bar ? "3---3---3-3-3333" : "3-------3-------"))
+    if (bar) playLane(c, out, b, s, TN("--------12341234"))
   }
   const d = t0 + 32 * s
   drum(c, out, d, "kick", 1); drum(c, out, d, "crash", 1); drum(c, out, d, "msnare", 1); drum(c, out, d, "clap", 1)
-  line(c, out, d, s, "bassdrum", "1-------", BASS)
+  playLane(c, out, d, s, BD("1"))
   return 33 * s + 1.2
 }
 
-const SECTIONS: { id: string; name: string; play: Sched; what: string; inTrack: string }[] = [
-  { id: "snares", name: "Snares", play: snares,
-    what: "Four to ten players on tight, high-tuned snares. They carry the rudiments: accents, taps, rolls and flams. Played together, the tiny timing differences between players make the sound wide and huge.",
-    inTrack: "A marching snare sample (tight and dry, no long ring), played with real velocity changes. Layer two or three takes, or two different snares, so it sounds like a section rather than one drum." },
-  { id: "tenors", name: "Tenors (quads)", play: tenors,
-    what: "One player with four or five tuned drums in a ring. They play melodic runs that sweep around the drums, and fills that answer the snares.",
-    inTrack: "Four toms tuned high to low on four Drum Rack pads. Runs across them (high to low into a downbeat) are the classic pickup." },
-  { id: "bass", name: "Bass drums", play: bass,
-    what: "Five players, each with one drum of a different size. Each player hits only their own drum, so a line moves down the drums (a “split”) like a melody passed from player to player.",
-    inTrack: "Five tuned low drums (toms tuned down, or marching bass samples) on five pads. Hit them in unison with the kick for weight, or split a run down them to lead into a drop." },
-  { id: "cymbals", name: "Cymbals", play: (c, out, t0) => { const s = s16(116); for (const k of [0, 8, 16]) drum(c, out, t0 + k * s, "crash", 0.9); drum(c, out, t0 + 28 * s, "crash", 1); return 32 * s + 1.2 },
-    what: "Hand cymbals crashed together on big accents, or choked short. They mark the start of phrases.",
-    inTrack: "A crash on the first beat of a section or drop. Keep it occasional so it stays an event." },
-]
-
-const BUILD = [
-  "## Get the sounds",
-  "Instrument option: Spitfire's free LABS plugin (now downloaded through Splice) has a Drumline pack, and Spitfire's paid Originals Drumline is the full version. Load it on a MIDI track instead of the Drum Rack below and play the sections from the keys; the rest of these steps still apply.",
-  "Or use samples: search Splice (or your sample folders) for “marching snare”, “marching tenor” or “quads”, and “marching bass drum”. You want several snare hits (an accent, a soft tap, a rimshot), four tenor drums and three to five bass drums at different pitches.",
-  "No marching samples? Live's snares tuned up work: in the browser search snare, pick a tight, short one, and raise its Transpose (in the pad's Simpler or Drum Sampler) by 3–5 semitones. Tune toms the same way for tenors (higher) and bass drums (lower).",
-  "## Lay out the Drum Rack",
-  "Drag each sample onto its own pad. A layout that's easy to play on Push: bottom row = bass drums low to high, second row = tenors low to high, third row = snare accent, snare tap, snare rimshot, crash; kick and your track's main snare or clap on the top row.",
-  "Click each pad and set its Decay short for snares and tenors (a marching snare is dry). Name the pads (double-click the name) so the clip view is readable.",
-  "## Program the groove first",
-  "Make a 4-bar clip at about 140 BPM. Program a half-time beat: kick on beat 1 and a few syncopated hits, and the big backbeat (snare plus clap) on beat 3 only. That's the trap-style drop the drumline sits on.",
-  "Put a marching snare accent on the same beat 3 as the backbeat, so the drumline and the beat hit together.",
-  "## Program the snare line",
-  "Fill the gaps with marching snare taps at low velocity (20–45). Use 16ths, and diddles (two 32nds) on a few of them. Leave space right before the backbeat so the accent lands clean.",
-  "Add one flam: a soft grace note about 20 ms before an accent. Turn off the grid (Cmd+4) to place it, or nudge it with the arrow keys and Alt held.",
-  "On the last bar of a phrase, add a roll: 32nds that get louder into the next downbeat. On Push, hold Repeat, set it to 1/32, and play the snare pad pressing harder as you go.",
-  "## Tenors and bass drums",
-  "In the last two beats of each 4-bar phrase, run down the tenors high to low (one note per 16th), landing on the next downbeat.",
-  "Double the kick with a bass drum (the middle one) for weight. At the end of the phrase, split a run down all five bass drums (high to low, one per 16th) instead.",
-  "Add a crash on the first beat of the drop, and only there.",
-  "## Make it sound played",
-  "Vary the velocities: no two taps the same. Select the snare notes and drag the velocity of a few up or down, or add a Velocity MIDI effect before the Drum Rack and turn up its Random amount a little.",
-  "Duplicate the snare pad's chain (or use a second, slightly different snare sample) and offset its notes a few milliseconds later. Two snares a hair apart sound like two players: a section, not one drum.",
-  "## Mix the drumline",
-  "Group the drumline pads' chains so they share effects: select them in the chain list and press Cmd+G.",
-  "On that group, add EQ Eight (boost 4–5 kHz a little on snares for crack, cut below 150 Hz on snares and tenors), then Saturator (Drive about 4 dB) for grit.",
-  "Add Hybrid Reverb with a room or hall: Decay about 1.2 seconds, Dry/Wet about 20%. Drumlines are recorded in big spaces; a little room makes them sound huge rather than programmed.",
-  "Glue Compressor on the whole Drum Rack: Ratio 4, Attack 3 ms, lower Threshold for 3–4 dB of reduction, so the drumline and the beat move together.",
-]
+// ---------- Listening ----------
 
 const LISTEN = [
-  "How does the track open, and when do the drums come in? Write down the bar where the snare line starts.",
-  "In the drop, is the snare playing only big accents, or quiet taps between them too? Tap along with the quiet notes.",
-  "Where is the backbeat: beats 2 and 4, or only beat 3 (half-time)? Count out loud.",
-  "Listen for runs that move from high drums to low drums at the end of phrases. Are they tenors or toms?",
-  "Is there a roll into the drop? Does it get louder, faster, or both?",
-  "How wet is it? Can you hear a room or hall around the snares?",
+  "When do the drums come in? Note the bar where the snare line starts.",
+  "In the drop: only big accents, or quiet taps between them too?",
+  "Is the backbeat on 2 and 4, or only on 3 (half-time)? Count it.",
+  "Any runs from high drums to low at the end of a phrase?",
+  "Is there a roll into the drop? Louder, faster, or both?",
+  "How much room or hall can you hear around the snares?",
+]
+
+function Listening() {
+  const [done, setDone] = usePref<Record<number, boolean>>("loyal-listen", {})
+  return (
+    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
+      <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
+        {LISTEN.map((q, i) => (
+          <li key={q}>
+            <label className="flex cursor-pointer items-start gap-3 py-1.5 text-sm text-pretty">
+              <input type="checkbox" className="accent-foreground mt-0.5 size-4 shrink-0" checked={!!done[i]} onChange={(e) => setDone({ ...done, [i]: e.target.checked })} />
+              <span className={cn(done[i] && "text-muted-foreground line-through")}>{q}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="space-y-2 text-sm">
+        <a className="block underline" href={refUrl({ artist: "ODESZA", track: "Loyal", why: "" })} target="_blank" rel="noreferrer">Find “Loyal” on YouTube</a>
+        <a className="block underline" href="https://www.youtube.com/results?search_query=ODESZA+Loyal+live+drumline" target="_blank" rel="noreferrer">Watch it live with the drumline</a>
+        <p className="text-muted-foreground text-pretty">To write it down bar by bar, add it to your <Link className="text-foreground underline" to="/notebook">reference notebook</Link> and use Transcribe it.</p>
+      </div>
+    </div>
+  )
+}
+
+// ---------- The build ----------
+
+/** Pads as they sit on Push, top row first. */
+const PADS: [string, string][][] = [
+  [["Kick", "beat"], ["Snare", "beat"], ["Clap", "beat"], ["Hat", "beat"]],
+  [["Accent", "snare"], ["Tap", "snare"], ["Rimshot", "snare"], ["Crash", "cym"]],
+  [["Tenor 4", "tenor"], ["Tenor 3", "tenor"], ["Tenor 2", "tenor"], ["Tenor 1", "tenor"]],
+  [["Bass 4", "bass"], ["Bass 3", "bass"], ["Bass 2", "bass"], ["Bass 1", "bass"]],
+]
+const PAD_TONE: Record<string, string> = { beat: "bg-foreground text-background", snare: "bg-foreground/60 text-background", cym: "bg-foreground/35", tenor: "bg-foreground/20", bass: "bg-foreground/10" }
+
+function PadMap() {
+  return (
+    <figure className="space-y-2">
+      <div className="grid w-full max-w-64 grid-cols-4 gap-1" role="img" aria-label="Drum Rack layout on Push's 16 pads: bottom row bass drums, low to high; then tenors, low to high; then snare accent, tap, rimshot and crash; kick, snare, clap and hat on top.">
+        {PADS.map((row) => row.map(([name, k]) => (
+          <span key={name} className={cn("grid aspect-square place-items-center p-1 text-center text-[11px] leading-tight", PAD_TONE[k])}>{name}</span>
+        )))}
+      </div>
+      <figcaption className="text-muted-foreground max-w-64 text-xs">Push's 16 drum pads. Low drums at the bottom and left, so a run goes down as your hand moves left. A fifth bass drum goes on the next bank of pads.</figcaption>
+    </figure>
+  )
+}
+
+const STAGES: { title: string; lead: string; steps: string[]; visual?: "pads" | "drop" | "fx" }[] = [
+  { title: "Set up", lead: "A MIDI track with an empty Drum Rack.", steps: setupSteps("drumrack") },
+  { title: "Get the sounds", lead: "Marching snares, four tenors, three to five bass drums.", steps: [
+    "Instrument option: Spitfire's free LABS plugin (downloaded through Splice) has a Drumline pack; Spitfire's paid Originals Drumline is the full version. Load it instead of the Drum Rack and play the sections from the keys.",
+    "Or samples: search Splice or your sample folders for “marching snare”, “marching tenor” (or “quads”) and “marching bass drum”. Get an accent, a soft tap and a rimshot for the snare.",
+    "No marching samples? Pick a short, tight snare from Live's browser and raise its Transpose 3–5 semitones. Tune toms up for tenors and down for bass drums the same way.",
+  ] },
+  { title: "Lay out the pads", lead: "One sound per pad, lowest drums at the bottom.", visual: "pads", steps: [
+    "Drag each sample onto its own pad, following the layout here.",
+    "Click each snare and tenor pad and shorten its Decay. A marching snare is dry, with no long ring.",
+    "Name the pads (double-click the name) so the clip is readable later.",
+  ] },
+  { title: "The groove", lead: "A half-time beat for the drumline to sit on.", visual: "drop", steps: [
+    "Make a 4-bar clip at about 140 BPM.",
+    "Kick on beat 1 plus a couple of syncopated hits. Snare and clap together on beat 3 only: that's half-time.",
+    "Put a marching snare accent on beat 3 too, so the drumline and the beat hit together.",
+  ] },
+  { title: "The snare line", lead: "Quiet taps between the accents, then a roll.", steps: [
+    "Fill the gaps with marching snare taps at low velocity (20–45). Make a few of them diddles: two 32nds.",
+    "Leave the 16th just before the backbeat empty, so the accent lands clean.",
+    "Add one flam: a soft grace note about 20 ms before an accent. Turn the grid off (Cmd+4) to place it.",
+    "On the last bar, add a roll of 32nds getting louder. On Push: hold Repeat, choose 1/32, press the snare pad harder as you go.",
+  ] },
+  { title: "Tenors and bass drums", lead: "Weight under the kick, runs into each phrase.", steps: [
+    "Double every kick with the middle bass drum, for weight.",
+    "In the last two beats of bar 4, split a run down all five bass drums, one per 16th.",
+    "Run the tenors high to low over the same beats, landing on the next downbeat.",
+    "One crash on the first beat of the drop. Nowhere else.",
+  ] },
+  { title: "Make it feel played", lead: "No two taps the same.", steps: [
+    "Drag a few snare velocities up or down, or add a Velocity MIDI effect before the Drum Rack and raise its Random a little.",
+    "Duplicate the snare pad's chain and nudge the copy's notes a few milliseconds late. Two snares a hair apart sound like a section.",
+  ] },
+  { title: "Mix it", lead: "Crack, grit and a big room.", visual: "fx", steps: [
+    "Select the drumline chains in the chain list and press Cmd+G, so they share effects.",
+    "EQ Eight on that group: a small boost around 4–5 kHz for crack, and cut below 150 Hz on snares and tenors.",
+    "Saturator, Drive about 4 dB, for grit.",
+    "Hybrid Reverb, a room or hall: Decay about 1.2 s, Dry/Wet about 20%. A little room makes it sound huge, not programmed.",
+    "Glue Compressor on the whole Drum Rack: Ratio 4, Attack 3 ms, 3–4 dB of reduction, so the drumline and beat move together.",
+  ] },
+]
+
+const FX_CHAIN = ["EQ Eight", "Saturator", "Hybrid Reverb", "Glue Compressor"]
+
+function Build() {
+  const [stage, setStage] = usePref<number>("drumline-stage", 0)
+  const [done, setDone] = usePref<Record<number, boolean>>("drumline-done", {})
+  const st = STAGES[Math.min(stage, STAGES.length - 1)], i = STAGES.indexOf(st)
+  const effects = TECHNIQUES.find((t) => t.id === "effects")!
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <nav aria-label="Build stages" className="min-w-0">
+        <ol className="flex gap-1 overflow-x-auto pb-2 md:flex-col md:overflow-visible md:pb-0">
+          {STAGES.map((x, k) => (
+            <li key={x.title} className="shrink-0">
+              <button type="button" onClick={() => setStage(k)} aria-current={k === i ? "step" : undefined}
+                className={cn("flex w-full items-center gap-3 px-2 py-2 text-left text-sm transition-[background-color] duration-150", k === i ? "bg-foreground text-background" : "hover:bg-muted")}>
+                <span className={cn("grid size-6 shrink-0 place-items-center border text-xs tabular-nums", k === i ? "border-background" : "border-foreground/30")}>
+                  {done[k] ? <Check className="size-3.5" aria-label="Done" /> : k + 1}
+                </span>
+                <span className="whitespace-nowrap md:whitespace-normal">{x.title}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <section aria-labelledby="stage-h" className="min-w-0 space-y-5">
+        <div>
+          <p className="text-muted-foreground text-sm tabular-nums">Stage {i + 1} of {STAGES.length}</p>
+          <h3 id="stage-h" className="text-xl font-medium">{st.title}</h3>
+          <p className="text-muted-foreground">{st.lead}</p>
+        </div>
+        <div className={cn("grid gap-8", st.visual === "pads" && "lg:grid-cols-[minmax(0,1fr)_16rem]")}>
+          <ol className="space-y-3">
+            {st.steps.map((t, k) => (
+              <li key={k} className="grid max-w-prose grid-cols-[1.75rem_minmax(0,1fr)] gap-2 text-sm">
+                <span className="text-muted-foreground font-semibold tabular-nums">{k + 1}</span>
+                <span className="text-pretty">{t}</span>
+              </li>
+            ))}
+          </ol>
+          {st.visual === "pads" && <PadMap />}
+          {st.visual === "drop" && (
+            <div className="space-y-1.5 border p-4">
+              <p className="text-muted-foreground pb-1 text-xs">What bar 1 looks like when you're done with this stage</p>
+              {[KICK, BACK, { ...SN("--------X-------"), name: "Marching snare" }].map((l) => <LaneRow key={l.name} lane={l} step={-1} compact />)}
+            </div>
+          )}
+          {st.visual === "fx" && (
+            <div className="space-y-3">
+              <ol className="flex flex-wrap items-center gap-2 text-sm" aria-label="Effects order">
+                <li className="border px-3 py-1.5">Drumline group</li>
+                {FX_CHAIN.map((fx) => <li key={fx} className="flex items-center gap-2"><span aria-hidden="true" className="text-muted-foreground">→</span><span className="border px-3 py-1.5">{fx}</span></li>)}
+              </ol>
+              <details className="text-sm">
+                <summary className="cursor-pointer hover:underline">How to add an effect</summary>
+                <ol className="mt-2 max-w-prose list-decimal space-y-1.5 pl-5">{effects.steps.map((x) => <li key={x}>{x}</li>)}</ol>
+              </details>
+            </div>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+          <Button variant="outline" size="sm" disabled={i === 0} onClick={() => setStage(i - 1)}>Back</Button>
+          <Button size="sm" onClick={() => { setDone({ ...done, [i]: true }); if (i < STAGES.length - 1) setStage(i + 1) }}>
+            {i < STAGES.length - 1 ? "Done, next stage" : "Done"}
+          </Button>
+          {done[i] && <span className="text-muted-foreground inline-flex items-center gap-1 text-sm"><Check className="size-4" />Done</span>}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+// ---------- The page ----------
+
+const TIMELINE: [string, string][] = [
+  ["2015", "First played live at Coachella, as an experiment in a heavier track. USC's drumline opens that set."],
+  ["2015–18", "Reworked on tour for about three years; the drumline becomes a full part of the show."],
+  ["2018", "Released. Brass intro, heavy trap drop, played at festivals with the drumline."],
 ]
 
 export function DrumlineStudy() {
   return (
-    <div className="space-y-12">
-      <Block title="Drumline beats" description="Marching snares, tenors and bass drums are a big part of ODESZA's sound, on record and on stage. Here's what a drumline is made of, what ODESZA have said about using one, and how to build the sound in Live.">
-        <div className="max-w-3xl space-y-3 text-sm text-pretty">
-          <p>ODESZA have called themselves drum-driven. Harrison Mills does most of their drum programming, both of them play toms and cymbals on stage, and since the <i>A Moment Apart</i> tour a six-piece drumline has been a full part of the show, with choreography for each song it plays on.</p>
-          <p><b>“Loyal”</b> is the clearest example. They first played it live at Coachella in 2015 as an experiment in a heavier, high-energy track, kept reworking it on tour for about three years, and released it in 2018. It opens with a big brass line and turns into a heavy trap drop, and they brought the drumline out to play it at festivals. The 2015 Coachella set opened with USC's drumline playing “IPlayYouListen”, a part the band and drummers wrote together in rehearsal.</p>
-          <p className="text-muted-foreground">ODESZA haven't published how the drums on “Loyal” were programmed, so nothing below is a transcription. It's how this kind of beat is built: the parts a drumline plays, and how to make each one in Live.</p>
+    <div className="space-y-16">
+      <section className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="space-y-4">
+          <h2 className="text-heading font-medium">Drumline beats</h2>
+          <p className="text-lead max-w-xl text-pretty">Marching snares, tenors and bass drums over electronic beats: a big part of ODESZA's sound, on record and on stage.</p>
+          <p className="text-muted-foreground max-w-xl text-sm text-pretty">Harrison Mills does most of their drum programming, and both of them play toms on stage. ODESZA haven't published how “Loyal”'s drums were programmed, so this tab teaches the technique, not a transcription.</p>
         </div>
-      </Block>
-
-      <Block title="The four sections of a drumline" description="Each section has a job. Hear each one on its own, then together.">
-        <ul className="grid border-t border-l md:grid-cols-2">
-          {SECTIONS.map((x) => (
-            <li key={x.id} className="flex flex-col gap-2 border-r border-b p-4">
-              <h3 className="font-semibold">{x.name}</h3>
-              <p className="text-sm text-pretty">{x.what}</p>
-              <p className="text-sm text-pretty"><span className="font-medium">In a track: </span>{x.inTrack}</p>
-              <div className="mt-auto pt-1"><PlayButton id={`dl-${x.id}`} label={`Hear the ${x.name.toLowerCase().replace(/ \(.*/, "")}`} onPlay={() => toggle(`dl-${x.id}`, 4, x.play)} /></div>
+        <ol className="relative space-y-5 border-l pl-6" aria-label="“Loyal”, from live experiment to release">
+          {TIMELINE.map(([y, t]) => (
+            <li key={y} className="relative">
+              <span aria-hidden="true" className="bg-foreground absolute top-1.5 -left-[1.6rem] size-2" />
+              <p className="text-sm font-semibold tabular-nums">{y}</p>
+              <p className="text-muted-foreground text-sm text-pretty">{t}</p>
             </li>
           ))}
-        </ul>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <PlayButton id="dl-cadence" label="Hear them together: a cadence" onPlay={() => toggle("dl-cadence", 6, cadence)} />
-          <span className="text-muted-foreground text-sm">Snares lead, tenors answer, bass drums mark the accents, cymbals start each phrase.</span>
+        </ol>
+      </section>
+
+      <Block title="The four sections" description="Each has a job. Play one and watch its part move.">
+        <div className="space-y-5">
+          <ul className="grid border-t border-l md:grid-cols-2">{SECTIONS.map((x) => <SectionCard key={x.id} x={x} />)}</ul>
+          <Cadence />
+          <Legend />
         </div>
       </Block>
 
-      <Block title="A drumline in a drop" description="The same sections over a half-time trap beat at 140 BPM, the kind of drop “Loyal” turns into. Written for this app to show the technique.">
-        <div className="flex flex-wrap gap-2">
-          <PlayButton id="dl-into" label="Roll into the drop" onPlay={() => toggle("dl-into", 4, intoDrop)} />
-          <PlayButton id="dl-drop" label="The drop" onPlay={() => toggle("dl-drop", 8, trapDrop)} />
-        </div>
-        <ul className="mt-4 max-w-3xl list-disc space-y-1.5 pl-5 text-sm text-pretty">
-          <li>The kick, clap and a marching snare accent all hit beat 3 together. That stack is the backbeat.</li>
-          <li>Between backbeats, the marching snare plays quiet taps and diddles. They make it feel like a drumline even though the beat is a trap beat.</li>
-          <li>Bass drums double the kick for weight, then split down the five drums at the end of the phrase, with a tenor run, to lead into the next one.</li>
-          <li>The roll into the drop is doubles (two strokes per hand) as 32nds, getting louder: the <Link className="underline" to="/labs/drums?tab=rudiments&rudiment=double">double stroke roll</Link>.</li>
-        </ul>
+      <Block title="A drumline in a drop" description="The same sections over a half-time trap beat, the kind of drop “Loyal” turns into.">
+        <Drop />
       </Block>
 
-      <Block title="Listen to “Loyal” like a producer" description="Before building, listen with a question in mind. Play it on good headphones and answer these in your notebook.">
-        <ol className="max-w-3xl list-decimal space-y-1.5 pl-5 text-sm text-pretty">{LISTEN.map((q) => <li key={q}>{q}</li>)}</ol>
-        <p className="mt-3 text-sm">
-          <a className="underline" href={refUrl({ artist: "ODESZA", track: "Loyal", why: "" })} target="_blank" rel="noreferrer">Find “Loyal” on YouTube</a>, and a live version with the drumline (search “ODESZA Loyal live drumline”). To write down what you hear bar by bar, add it to your <Link className="underline" to="/notebook">reference notebook</Link> and use its Transcribe it tab.
-        </p>
+      <Block title="Listen to “Loyal” like a producer" description="On good headphones, with one question at a time. Tick them off as you go.">
+        <Listening />
       </Block>
 
-      <Block title="Build a drumline drop in Live, step by step" description="From an empty track to a drumline over a half-time beat. Take it one group at a time, playing after each step.">
-        <HowToSteps steps={BUILD} setup="drumrack" />
+      <Block title="Build it in Live" description="Eight stages, from an empty track to a mixed drumline drop. Play after every step.">
+        <Build />
       </Block>
 
-      <Block title="Four ODESZA-style drum moves" description="Smaller moves this style uses, each built from a rudiment. Hear it in a groove, then practise the rudiment on the Rudiments tab.">
+      <Block title="Four ODESZA-style drum moves" description="Smaller moves this style uses, each built from a rudiment.">
         <OdeszaDrums />
       </Block>
 
